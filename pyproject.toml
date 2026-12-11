@@ -55,7 +55,7 @@ filterwarnings = ["error"]
 [tool.coverage.run]
 source = ["scenshop"]
 branch = true
-omit = ["src/scenshop/adapters/*"]
+omit = ["src/scenshop/adapters/*", "src/scenshop/interfaces/cli/__main__.py"]
 
 [tool.coverage.report]
 show_missing = true
