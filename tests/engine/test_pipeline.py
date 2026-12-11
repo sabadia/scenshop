@@ -322,3 +322,24 @@ def test_free_synthesizers_leave_no_synthesis_note(tmp_path: Path) -> None:
     )
     PipelineEngine().run(ctx)
     assert "synthesis" not in json.loads((tmp_path / "out" / "clip.report.json").read_text())
+
+
+def test_stt_gets_a_16k_mono_copy_of_the_vocals_stem_not_the_raw_stem(tmp_path: Path) -> None:
+    from dataclasses import dataclass, field
+
+    @dataclass
+    class RecordingStt(FakeStt):
+        heard: list[Path] = field(default_factory=list)
+
+        def transcribe(self, audio, language, progress):
+            self.heard.append(audio)
+            return super().transcribe(audio, language, progress)
+
+    stt = RecordingStt()
+    providers = FakeProviders(stt=stt).providers(separation=True)
+    ctx = make_ctx(
+        tmp_path, providers=providers, auto_confirm=True,
+        outputs=OutputSelection(dub_audio=True),
+    )  # fmt: skip
+    PipelineEngine().run(ctx)
+    assert [p.name for p in stt.heard] == ["vocals.16k.wav"]  # resampled, not stems/vocals.wav

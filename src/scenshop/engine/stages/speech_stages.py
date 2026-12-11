@@ -94,7 +94,9 @@ class TranscribeStage(PipelineStage):
         source = ctx.out(Stage.DETECT_LANGUAGE, DetectOutput).source_lang
         audio = ctx.out(Stage.EXTRACT_AUDIO, ExtractOutput).asr_wav
         if ctx.has(Stage.SEPARATE):  # cleaner speech without music/effects
-            audio = ctx.out(Stage.SEPARATE, SeparateOutput).vocals
+            stem = ctx.out(Stage.SEPARATE, SeparateOutput).vocals
+            # stems are stereo at 44.1 kHz; the STT adapters expect 16 kHz mono
+            audio = ctx.providers.toolkit.extract_audio(stem, ctx.work("vocals.16k.wav"))
         raw = stt.transcribe(audio, source, ctx.progress)
         transcript, report = filter_transcript(raw)
         ctx.notes["transcript_filter"] = {
