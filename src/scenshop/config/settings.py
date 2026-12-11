@@ -107,6 +107,7 @@ class Settings(BaseSettings):
     openai_model: str | None = None
     openai_base_url: str = "https://api.openai.com/v1"  # any OpenAI-compatible gateway
     madlad_model_dir: Path | None = None  # CTranslate2-converted MADLAD-400 directory
+    diarization_model: str | None = None  # Hugging Face pipeline id (default: pyannote community-1)
     separation_model: str | None = None  # audio-separator model file name (default: BS-Roformer)
     kokoro_model_dir: Path | None = None  # directory holding kokoro-v1.0.onnx + voices-v1.0.bin
     madlad_model: str | None = None  # or a Hugging Face repo id holding one
