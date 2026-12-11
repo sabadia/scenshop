@@ -39,7 +39,7 @@ scenshop jobs edit <job> 3="better wording"
 scenshop jobs rerender <job> --voice <voice-id>
 ```
 
-Only synthesis, fitting, mixing and muxing run again.
+Only subtitles, synthesis, fitting, mixing and muxing run again.
 
 ## Voice cloning
 

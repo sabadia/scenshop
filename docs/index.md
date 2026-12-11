@@ -29,12 +29,25 @@ One engine, two interfaces:
 
 ## Where to go next
 
-- [Install](install.md) with pip, Docker or a standalone bundle.
-- [Use the CLI](cli.md) for subtitles, dubbing, editing and housekeeping.
-- [Use the REST API](api.md) from your own application.
-- [Security review](security-review.md), [soak testing](soak.md) and [benchmarks](benchmarks/README.md)
-  show what has been checked, and what has not.
-- The [decision records](adr/README.md) explain why it is built this way.
+| I want to... | Read |
+|---|---|
+| try it in five minutes | [Getting started](getting-started.md) |
+| install it (PyPI, Docker, standalone bundle) | [Install](install.md) |
+| understand what happens to my file | [How it works](concepts/how-it-works.md) |
+| make subtitles | [Translated subtitles](guides/subtitles.md) |
+| make a dubbed track | [Dubbed audio](guides/dubbing.md) |
+| fix a line and render again | [Editing and re-rendering](guides/editing.md) |
+| clone voices, with consent | [Voice cloning](guides/voice-cloning.md) |
+| run jobs, cancel, resume, clean up | [Jobs](guides/jobs.md) |
+| run it on a GPU or in a container | [Docker, GPU and Podman](guides/docker-gpu.md) |
+| build an app on the API | [Using the REST API](api.md), [Events](reference/events.md) |
+| choose providers, keep content private | [Providers](concepts/providers.md), [Content, privacy and safety](concepts/content-and-privacy.md) |
+| look up an option, an error, a file | [Configuration](reference/configuration.md), [Error codes](reference/errors.md), [Job report](reference/report.md), [Files](reference/files.md) |
+| fix a problem | [Troubleshooting](troubleshooting.md), [FAQ](faq.md) |
+| contribute | [Contributing](development/contributing.md), [Architecture](development/architecture.md) |
+
+What has been checked, and what has not: [Security review](security-review.md), [soak testing](soak.md),
+[benchmarks](benchmarks/README.md). Why it is built this way: the [decision records](adr/README.md).
 
 !!! warning "Acceptable use"
     Use Scenshop only with media you have the right to process, and only with lawful content
