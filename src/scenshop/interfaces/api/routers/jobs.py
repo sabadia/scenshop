@@ -10,10 +10,17 @@ from fastapi import APIRouter, Header, Query, Response
 from fastapi.responses import FileResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
+from scenshop.domain.editing import EditableTranscript
 from scenshop.domain.errors import ErrorCode, ScenshopError
 from scenshop.domain.jobs import DubRequest, JobState
 from scenshop.interfaces.api.deps import AppSettings, ExistingJob, Manager, Registry
-from scenshop.interfaces.api.schemas import ConfirmBody, JobCreate, JobView
+from scenshop.interfaces.api.schemas import (
+    ConfirmBody,
+    JobCreate,
+    JobView,
+    RerenderBody,
+    TranscriptEdit,
+)
 from scenshop.interfaces.api.views import job_view, public_event
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -68,6 +75,31 @@ def cancel_job(job: ExistingJob, manager: Manager) -> JobView:
 @router.post("/{job_id}/resume", status_code=202, summary="Resume an interrupted or failed job")
 def resume_job(job: ExistingJob, manager: Manager) -> JobView:
     return job_view(manager.resume(job.id))
+
+
+@router.get(
+    "/{job_id}/transcript",
+    summary="The translated lines of a finished job, for review and editing",
+)
+def get_transcript(job: ExistingJob, manager: Manager) -> EditableTranscript:
+    return manager.transcript(job.id)
+
+
+@router.put(
+    "/{job_id}/transcript",
+    summary="Replace the text of translated lines; call rerender to apply the changes",
+)
+def put_transcript(job: ExistingJob, manager: Manager, body: TranscriptEdit) -> EditableTranscript:
+    return manager.edit_transcript(job.id, body.lines)
+
+
+@router.post(
+    "/{job_id}/rerender",
+    status_code=202,
+    summary="Render again from the translation, without redoing recognition or separation",
+)
+def rerender_job(job: ExistingJob, manager: Manager, body: RerenderBody | None = None) -> JobView:
+    return job_view(manager.rerender(job.id, voice=body.voice if body else None))
 
 
 @router.get(

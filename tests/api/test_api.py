@@ -416,3 +416,84 @@ def test_openapi_has_no_non_empty_array_defaults() -> None:
         if prop.get("type") == "array" and prop.get("default")
     ]
     assert offenders == []
+
+
+def stage_messages(client: TestClient, job_id: str) -> dict[str, str | None]:
+    """Last progress message of each stage across the whole event history."""
+    text = client.get(f"/v1/jobs/{job_id}/events").text
+    last: dict[str, str | None] = {}
+    for event in parse_sse(text):
+        data = json.loads(event["data"])
+        if data.get("type") == "stage_progress":
+            last[data["stage"]] = data.get("message")
+    return last
+
+
+def test_edit_a_translated_line_and_rerender_without_redoing_earlier_stages(
+    client: TestClient, tmp_path: Path
+) -> None:
+    media = upload(client, tmp_path)
+    job = create_job(client, media, outputs={"subtitles": True, "dub_audio": True})
+    wait_state(client, job["id"], "succeeded")
+
+    lines = client.get(f"/v1/jobs/{job['id']}/transcript").json()["lines"]
+    assert lines[0]["source_text"] == "line 0"
+    assert lines[0]["text"] == "[en] line 0"
+
+    saved = client.put(
+        f"/v1/jobs/{job['id']}/transcript",
+        json={"lines": [{"unit_id": lines[0]["unit_id"], "text": "A better line"}]},
+    )
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["lines"][0]["edited"] is True
+
+    again = client.post(f"/v1/jobs/{job['id']}/rerender", json={"voice": "en-b"})
+    assert again.status_code == 202, again.text
+    assert again.json()["request"]["voice"] == "en-b"
+    wait_state(client, job["id"], "succeeded")
+
+    srt = next(
+        a
+        for a in client.get(f"/v1/jobs/{job['id']}").json()["artifacts"]
+        if a["filename"].endswith(".srt")
+    )
+    body = client.get(f"/v1/jobs/{job['id']}/artifacts/{srt['id']}").text
+    assert "A better line" in body
+    last = stage_messages(client, job["id"])
+    assert last["transcribe"] == "resumed from checkpoint"  # not recognised again
+    assert last["translate"] == "resumed from checkpoint"
+    assert last["synthesize"] != "resumed from checkpoint"  # but rendered again
+
+
+def test_transcript_and_rerender_need_a_finished_job_and_a_known_job(
+    client: TestClient, tmp_path: Path
+) -> None:
+    assert client.get(f"/v1/jobs/{'0' * 8}-0000-0000-0000-{'0' * 12}/transcript").status_code == 404
+    media = upload(client, tmp_path)
+    job = create_job(client, media, auto_confirm=False)
+    wait_state(client, job["id"], "awaiting_confirmation")
+    for method, path, body in [
+        ("get", "transcript", None),
+        ("put", "transcript", {"lines": [{"unit_id": 0, "text": "x"}]}),
+        ("post", "rerender", None),
+    ]:
+        response = client.request(method, f"/v1/jobs/{job['id']}/{path}", json=body)
+        assert response.status_code == 409, (path, response.text)
+        assert response.json()["code"] == "job_state_conflict"
+    client.post(f"/v1/jobs/{job['id']}/cancel")
+
+
+def test_bad_transcript_edits_are_422_or_400(client: TestClient, tmp_path: Path) -> None:
+    job = create_job(client, upload(client, tmp_path))
+    wait_state(client, job["id"], "succeeded")
+    empty = client.put(f"/v1/jobs/{job['id']}/transcript", json={"lines": []})
+    assert empty.status_code == 422
+    blank = client.put(
+        f"/v1/jobs/{job['id']}/transcript", json={"lines": [{"unit_id": 0, "text": ""}]}
+    )
+    assert blank.status_code == 422
+    unknown = client.put(
+        f"/v1/jobs/{job['id']}/transcript", json={"lines": [{"unit_id": 999, "text": "x"}]}
+    )
+    assert unknown.status_code == 422 or unknown.json()["code"] == "invalid_request"
+    assert unknown.status_code in {400, 422}

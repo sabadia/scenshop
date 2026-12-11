@@ -119,3 +119,27 @@ def test_source_subs_flag_delivers_both_languages(media: Path, tmp_path: Path) -
     assert result.exit_code == 0, result.output
     assert (out / "clip.en.srt").is_file()
     assert (out / "clip.ja.srt").is_file()
+
+
+def test_transcript_edit_and_rerender_from_the_command_line(media: Path, tmp_path: Path) -> None:
+    first = runner.invoke(app, ["dub", str(media), "--subs", "--yes", "-o", str(tmp_path / "a")])
+    assert first.exit_code == 0, first.output
+    prefix = json.loads(runner.invoke(app, ["jobs", "ls", "--json"]).stdout)[0]["id"][:8]
+
+    shown = json.loads(runner.invoke(app, ["jobs", "transcript", prefix, "--json"]).stdout)
+    assert shown["lines"][0]["text"] == "[en] line 0"
+    assert runner.invoke(app, ["jobs", "transcript", prefix]).exit_code == 0
+
+    saved = runner.invoke(app, ["jobs", "edit", prefix, "0=[bold]Fixed[/bold] line"])
+    assert saved.exit_code == 0, saved.output
+    again = runner.invoke(app, ["jobs", "rerender", prefix, "-o", str(tmp_path / "b")])
+    assert again.exit_code == 0, again.output
+    assert "[bold]Fixed[/bold] line" in (tmp_path / "b" / "clip.en.srt").read_text()
+    edited = json.loads(runner.invoke(app, ["jobs", "transcript", prefix, "--json"]).stdout)
+    assert edited["lines"][0]["edited"] is True
+
+
+@pytest.mark.parametrize("entry", ["no-equals", "x=text", "=text", "3="])
+def test_edit_rejects_malformed_entries(entry: str) -> None:
+    result = runner.invoke(app, ["jobs", "edit", "deadbeef", entry])
+    assert result.exit_code == 2

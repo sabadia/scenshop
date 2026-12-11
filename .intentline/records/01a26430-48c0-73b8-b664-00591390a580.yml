@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a26430-48c0-73b8-b664-00591390a580
+status: draft
+created_at: '2026-12-11T08:20:15Z'
+updated_at: '2026-12-11T08:20:15Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Let a user fix a translated line or change the voice after a job finished and render again, without paying for or waiting on recognition, separation or translation
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: README.md
+  start_line: null
+  end_line: null
+- path: openapi.json
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/dubbing.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/editing.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/workspace.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/api/routers/jobs.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/api/schemas.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/commands/jobs.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

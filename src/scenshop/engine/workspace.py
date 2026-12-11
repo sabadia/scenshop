@@ -58,5 +58,22 @@ class Workspace:
             return None
         return output
 
+    def peek(self, stage: Stage, output_type: type[T]) -> T | None:
+        """The stored output whatever its key (for reading a finished job), else ``None``."""
+        try:
+            payload = _Checkpoint.model_validate_json(self._path(stage).read_text(encoding="utf-8"))
+            return output_type.model_validate(payload.output)
+        except (ValidationError, ValueError, OSError):
+            return None
+
+    def replace(self, stage: Stage, output: StageOutput) -> bool:
+        """Overwrite a stored output, keeping its key. ``False`` if nothing is stored."""
+        try:
+            key = _Checkpoint.model_validate_json(self._path(stage).read_text(encoding="utf-8")).key
+        except (ValidationError, ValueError, OSError):
+            return False
+        self.save(stage, key, output)
+        return True
+
     def invalidate(self, stage: Stage) -> None:
         self._path(stage).unlink(missing_ok=True)

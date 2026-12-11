@@ -81,6 +81,12 @@ next line. The mix is ducked under the new voice, normalised to -16 LUFS and re-
   `<data dir>/audit/cloning-audit.jsonl` records consent and each voice created or deleted (ids only,
   never audio or text). Speakers with too little clean solo speech keep a stock voice. See
   [ADR 0009](docs/adr/0009-voice-cloning.md).
+- **Fix a line and render again:** `scenshop jobs transcript <job>` lists the translated lines,
+  `scenshop jobs edit <job> 3="better wording"` changes them and `scenshop jobs rerender <job>
+  [--voice V]` builds the subtitles and dub again. Recognition, separation and translation are not
+  repeated, only synthesis, fitting, mixing and muxing. The same is available over the API as
+  `GET/PUT /v1/jobs/{id}/transcript` and `POST /v1/jobs/{id}/rerender` (the job must be finished;
+  an edited line the provider had refused becomes dubbable). A cloned-voice job clones again.
 - **Time stretching** uses ffmpeg's `rubberband` filter or the `rubberband` CLI when present and
   `atempo` otherwise (`scenshop doctor` shows which).
 

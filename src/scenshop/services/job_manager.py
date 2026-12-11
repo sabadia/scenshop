@@ -15,12 +15,14 @@ import threading
 import time
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import TypeAdapter
 
 from scenshop.config.settings import Settings
+from scenshop.domain.editing import EditableTranscript, LineEdit
 from scenshop.domain.errors import ErrorCode, ErrorInfo, ScenshopError
 from scenshop.domain.events import (
     ArtifactReady,
@@ -34,11 +36,13 @@ from scenshop.domain.jobs import DubRequest, Job, JobState
 from scenshop.domain.policy import ensure_cloning_allowed
 from scenshop.observability.logging import trace_context
 from scenshop.ports.store import JobStore
+from scenshop.services.transcript import apply_edits, invalidate_downstream, read_transcript
 from scenshop.services.worker import worker_main
 
 log = logging.getLogger(__name__)
 _EVENT = TypeAdapter(ProgressEvent)
 _RESUMABLE = {JobState.INTERRUPTED, JobState.FAILED, JobState.CANCELLED}
+_EDITABLE = _RESUMABLE | {JobState.SUCCEEDED}
 _STALE_AFTER = timedelta(seconds=120)
 Recover = Literal["all", "stale", "none"]
 
@@ -180,6 +184,40 @@ class JobManager:
             raise ScenshopError(msg, code=ErrorCode.JOB_STATE_CONFLICT)
         self._settle(job_id)
         job = self.get(job_id)
+        job.error = None
+        self.store.update(job)
+        self._record(StateChanged(job_id=job_id, state=JobState.QUEUED))
+        self._pending.put(job_id)
+        return self.get(job_id)
+
+    # ---- editing -----------------------------------------------------------
+
+    def _editable_work_dir(self, job_id: UUID) -> Path:
+        job = self.get(job_id)
+        if job.state not in _EDITABLE:
+            msg = f"job is {job.state.value}; wait for it to finish before editing"
+            raise ScenshopError(msg, code=ErrorCode.JOB_STATE_CONFLICT)
+        return self.settings.jobs_dir / str(job_id) / "work"
+
+    def transcript(self, job_id: UUID) -> EditableTranscript:
+        work = self._editable_work_dir(job_id)
+        return read_transcript(work, self.get(job_id).request.target_lang)
+
+    def edit_transcript(self, job_id: UUID, edits: list[LineEdit]) -> EditableTranscript:
+        """Store new translated texts. They take effect on the next :meth:`rerender`."""
+        work = self._editable_work_dir(job_id)
+        apply_edits(work, edits)
+        return read_transcript(work, self.get(job_id).request.target_lang)
+
+    def rerender(self, job_id: UUID, *, voice: str | None = None) -> Job:
+        """Render again from the translation: only subtitles, synthesis, fit, mix and mux run."""
+        work = self._editable_work_dir(job_id)
+        read_transcript(work, self.get(job_id).request.target_lang)  # needs a translation
+        invalidate_downstream(work)
+        self._settle(job_id)
+        job = self.get(job_id)
+        if voice is not None:
+            job.request = job.request.model_copy(update={"voice": voice})
         job.error = None
         self.store.update(job)
         self._record(StateChanged(job_id=job_id, state=JobState.QUEUED))

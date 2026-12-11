@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from scenshop.domain.editing import LineEdit
 from scenshop.domain.errors import ErrorInfo
 from scenshop.domain.events import AwaitingConfirmation, JobFailed, StageProgress, StateChanged
 from scenshop.domain.jobs import ArtifactKind, CostEstimate, DubOptions, JobState
@@ -121,6 +122,16 @@ class JobView(BaseModel):
 class ConfirmBody(BaseModel):
     source_lang: LanguageCode | None = Field(
         default=None, description="Override the detected language; omit to accept it."
+    )
+
+
+class TranscriptEdit(BaseModel):
+    lines: Annotated[list[LineEdit], Field(min_length=1, max_length=5000)]
+
+
+class RerenderBody(BaseModel):
+    voice: Annotated[str, Field(min_length=1, max_length=200)] | None = Field(
+        default=None, description="Use this voice for every speaker; omit to keep the current one."
     )
 
 
