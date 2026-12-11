@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt type arch test test-int cov check build serve openapi dart-client
+.PHONY: setup lint fmt type arch test test-int cov check build serve openapi dart-client bench
 
 setup:
 	uv sync --all-groups
@@ -42,3 +42,8 @@ openapi:
 dart-client:
 	cd clients/dart_smoke && dart pub get --enforce-lockfile && dart run swagger_parser \
 		&& dart run build_runner build && dart analyze
+
+LABEL ?= local
+bench:
+	uv run --extra separation --extra local-tts --extra local-stt python scripts/bench_dub.py \
+		--out docs/benchmarks --label $(LABEL) $(if $(KOKORO_DIR),--kokoro-dir $(KOKORO_DIR),)
