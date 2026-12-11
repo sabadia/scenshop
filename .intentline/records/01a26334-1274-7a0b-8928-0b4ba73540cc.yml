@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a26334-1274-7a0b-8928-0b4ba73540cc
+status: draft
+created_at: '2026-12-11T03:44:46Z'
+updated_at: '2026-12-11T03:44:46Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Give adult jobs a refusal-free local translation fallback and record, in an ADR, which translation providers are permitted for explicit content and why
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: docs/adr/0007-translation-providers-and-content-policy.md
+  start_line: null
+  end_line: null
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/_optional.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/stt/_common.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/stt/faster_whisper.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/stt/mlx_whisper.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/stt/whisperx.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/translate/factories.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

@@ -11,7 +11,6 @@ from scenshop.domain.hardware import HardwareProfile
 ANTHROPIC_MODEL = "claude-haiku-5-5"
 GOOGLE_MODEL = "gemini-flash-lite-latest"
 OPENAI_MODEL = "gpt-5-mini"
-OPENAI_BASE_URL = "https://api.openai.com/v1"
 _TIMEOUT = httpx.Timeout(300.0, connect=10.0)
 
 
@@ -53,7 +52,7 @@ def openai_mini(*, settings: Settings, hardware: HardwareProfile) -> ChatComplet
         name="openai-mini",
         model_name=settings.openai_model or OPENAI_MODEL,
         price_provider="openai",
-        client=httpx.Client(base_url=OPENAI_BASE_URL, timeout=_TIMEOUT),
+        client=httpx.Client(base_url=settings.openai_base_url, timeout=_TIMEOUT),
         api_key=key,
         max_tokens_param="max_completion_tokens",
         send_temperature=False,  # reasoning-style models only accept the default

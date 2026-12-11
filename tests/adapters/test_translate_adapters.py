@@ -422,3 +422,98 @@ def test_cloud_factories_need_a_key(
     with pytest.raises(ProviderError) as exc:
         getattr(factories, factory)(settings=Settings(data_dir=tmp_path), hardware=HW)
     assert exc.value.code is ErrorCode.PROVIDER_UNAVAILABLE
+
+
+def test_openai_base_url_is_configurable(tmp_path: Any) -> None:
+    s = Settings(
+        data_dir=tmp_path, openai_api_key=SecretStr("k"), openai_base_url="https://gateway.test/v1"
+    )
+    translator = factories.openai_mini(settings=s, hardware=HW)
+    assert str(translator._client.base_url).rstrip("/") == "https://gateway.test/v1"
+
+
+# ---- MADLAD-400 ----------------------------------------------------------------------------
+
+
+class FakeTokenizer:
+    def encode(self, text: str, out_type: type = str) -> list[str]:
+        return text.split()
+
+    def decode(self, tokens: list[str]) -> str:
+        return " ".join(tokens)
+
+
+class FakeCt2:
+    def __init__(self) -> None:
+        self.calls: list[list[list[str]]] = []
+
+    def translate_batch(self, batch: list[list[str]], **_: Any) -> list[Any]:
+        from types import SimpleNamespace
+
+        self.calls.append(batch)
+        return [
+            SimpleNamespace(hypotheses=[["EN:", *tokens[1:]] if tokens[1:] else []])
+            for tokens in batch
+        ]
+
+
+def madlad(tmp_path: Any, ct2: FakeCt2 | None = None) -> Any:
+    from scenshop.adapters.translate.madlad import MadladTranslator
+
+    return MadladTranslator(
+        settings=Settings(data_dir=tmp_path),
+        hardware=HW,
+        translator=ct2 or FakeCt2(),
+        tokenizer=FakeTokenizer(),
+    )
+
+
+def test_madlad_prefixes_the_target_tag_batches_and_never_drops_lines(tmp_path: Any) -> None:
+    ct2 = FakeCt2()
+    translator = madlad(tmp_path, ct2)
+    units = [unit(i, f"hola {i}") for i in range(20)] + [unit(20, "")]
+    out = translate(translator, units, max_chars={0: 9})
+    assert [len(c) for c in ct2.calls] == [16, 5]  # batched in 16s
+    assert ct2.calls[0][0][0] == "<2en>"
+    assert out[0].text == "EN: hola 0"
+    assert out[0].max_chars == 9
+    assert out[20].refused  # an empty hypothesis is flagged; the original wording is kept
+    assert out[20].text == ""
+    assert not any(t.refused for t in out[:20])
+
+
+def test_madlad_cannot_shorten_and_needs_configuration(tmp_path: Any) -> None:
+    from scenshop.adapters.translate.madlad import MadladTranslator
+
+    assert madlad(tmp_path).shorten("x", language="en", max_chars=1, rating=GENERAL) is None
+    with pytest.raises(ProviderError) as exc:
+        MadladTranslator(settings=Settings(data_dir=tmp_path), hardware=HW)
+    assert exc.value.code is ErrorCode.PROVIDER_UNAVAILABLE
+    assert "SCENSHOP_MADLAD_MODEL_DIR" in exc.value.message
+
+
+def test_madlad_rejects_a_directory_without_a_ctranslate2_model(tmp_path: Any) -> None:
+    from scenshop.adapters.translate.madlad import MadladTranslator
+
+    empty = tmp_path / "m"
+    empty.mkdir()
+    t = MadladTranslator(settings=Settings(data_dir=tmp_path, madlad_model_dir=empty), hardware=HW)
+    with pytest.raises(ProviderError) as exc:
+        translate(t, [unit(0, "hola")])
+    assert "model.bin" in exc.value.message
+
+
+def test_madlad_wraps_backend_errors_without_content(tmp_path: Any) -> None:
+    class Boom(FakeCt2):
+        def translate_batch(self, batch: list[list[str]], **_: Any) -> list[Any]:
+            raise RuntimeError("private words")
+
+    with pytest.raises(ProviderError) as exc:
+        translate(madlad(tmp_path, Boom()), [unit(0, "hola")])
+    assert "private" not in exc.value.message
+
+
+def test_madlad_is_registered_as_an_entry_point() -> None:
+    from scenshop.services.registry import load_provider
+
+    assert callable(load_provider("madlad400"))

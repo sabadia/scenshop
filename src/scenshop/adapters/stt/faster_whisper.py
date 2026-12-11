@@ -4,10 +4,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from scenshop.adapters._optional import import_optional
 from scenshop.adapters.stt._common import (
     detection_from_probs,
     get,
-    import_optional,
     make_segment,
     make_word,
 )

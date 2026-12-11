@@ -46,6 +46,7 @@ anthropic-haiku = "scenshop.adapters.translate.factories:anthropic_haiku"
 gemini-flash = "scenshop.adapters.translate.factories:gemini_flash"
 openai-mini = "scenshop.adapters.translate.factories:openai_mini"
 ollama = "scenshop.adapters.translate.factories:ollama"
+madlad400 = "scenshop.adapters.translate.madlad:MadladTranslator"
 
 [project.optional-dependencies]
 local-stt = [
@@ -53,6 +54,11 @@ local-stt = [
 ]
 mlx = [
     "mlx-whisper>=0.4 ; platform_machine == 'arm64' and sys_platform == 'darwin'",
+]
+local-mt = [
+    "ctranslate2>=4",
+    "huggingface-hub>=1",
+    "sentencepiece>=0.2",
 ]
 
 [dependency-groups]
