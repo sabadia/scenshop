@@ -43,9 +43,10 @@ docker exec scenshop python -c "import onnxruntime as o; o.preload_dlls(); print
 ```
 
 The images use faster-whisper for recognition (WhisperX is used instead when you install the `whisperx`
-package into the environment). The second line should list `CUDAExecutionProvider` before `CPUExecutionProvider`. Speech recognition,
-and speaker detection run through PyTorch or CTranslate2 on the GPU; Kokoro and the ONNX
-vocal separator run through ONNX Runtime, which the CUDA image installs in its GPU build (1.0.1 and
+package into the environment). The second line should include `CUDAExecutionProvider`. In 1.0.1 `TensorrtExecutionProvider` is listed first;
+it is not installed, so ONNX Runtime logs an `EP Error` once per session and falls back to CUDA, which is
+harmless (tracked in issue 147). Speech recognition and speaker detection run through PyTorch or
+CTranslate2 on the GPU; Kokoro and any ONNX-format separation model run through ONNX Runtime, which the CUDA image installs in its GPU build (1.0.1 and
 newer; earlier CUDA images silently ran those two on the CPU).
 
 The image is large (about 19 GB) because it carries PyTorch and the CUDA libraries. Pull it once and keep
