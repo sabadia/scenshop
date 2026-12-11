@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.6.0...scenshop-v1.0.0) (2026-12-11)
+
+
+### Features
+
+* **observability:** job and stage spans, sanitized error tracking and metrics ([#129](https://github.com/sabadia/scenshop/issues/129)) ([8b141cd](https://github.com/sabadia/scenshop/commit/8b141cdd0f24e6af8f96f2f176c19d217d910384414638d38ee0fa50ef5f04f1))
+
 ## [0.6.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.5.0...scenshop-v0.6.0) (2026-12-11)
 
 
