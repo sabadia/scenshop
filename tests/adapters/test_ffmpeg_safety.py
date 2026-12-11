@@ -68,5 +68,6 @@ def test_a_playlist_pointing_at_the_network_is_not_followed(tmp_path: Path, spy)
 
 
 def test_media_inputs_are_restricted_to_the_file_protocol() -> None:
-    assert media_input(Path("/x/in.mp4")) == [*SAFE_INPUT, "-i", "/x/in.mp4"]
+    path = Path("x") / "in.mp4"
+    assert media_input(path) == [*SAFE_INPUT, "-i", str(path)]
     assert SAFE_INPUT == ("-protocol_whitelist", "file")
