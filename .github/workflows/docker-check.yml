@@ -1,0 +1,29 @@
+name: Docker image check
+
+# Builds both images (without pushing) when something that feeds them changes.
+
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - Dockerfile.cuda
+      - .dockerignore
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/docker-publish.yml
+      - .github/workflows/docker-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/docker-publish.yml
+    with:
+      tag: scenshop-v0.0.0-check
+      push: false
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write

@@ -44,3 +44,17 @@ jobs:
             git commit -m "chore: refresh uv.lock for release"
             git push
           fi
+
+  # Releases created with GITHUB_TOKEN do not trigger other workflows, so publish from here.
+  publish-images:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.releases_created == 'true' }}
+    uses: ./.github/workflows/docker-publish.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+      push: true
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write

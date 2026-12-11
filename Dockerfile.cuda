@@ -1,0 +1,47 @@
+# syntax=docker/dockerfile:1
+# CUDA image: REST API + CLI with the local model stack (Whisper, Kokoro, separation, diarization).
+# Needs the NVIDIA Container Toolkit and a driver >= 580 (PyTorch 2.15 wheels bundle CUDA 13).
+# CTranslate2 (faster-whisper) loads CUDA 12 cuBLAS/cuDNN, which the base image provides.
+# Models are downloaded on first use into /data (or ahead of time: `scenshop models pull ...`).
+
+ARG CUDA_BASE=nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04
+
+FROM ${CUDA_BASE} AS builder
+COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /usr/local/bin/uv
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_CONSTRAINT="" \
+    UV_PYTHON_INSTALL_DIR=/opt/python UV_PROJECT_ENVIRONMENT=/app/.venv
+WORKDIR /app
+# some dependencies (diffq, via pyannote) are source-only and need a C compiler to build
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
+RUN uv python install 3.13
+COPY pyproject.toml uv.lock README.md LICENSE.txt ./
+ARG EXTRAS="--extra local-stt --extra local-tts --extra separation --extra diarization"
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --no-install-project --no-editable $EXTRAS
+COPY src ./src
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --no-editable $EXTRAS
+
+FROM ${CUDA_BASE} AS runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg rubberband-cli libsndfile1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 scenshop \
+    && mkdir /data && chown scenshop /data
+COPY --from=builder /opt/python /opt/python
+COPY --from=builder /app/.venv /app/.venv
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    SCENSHOP_DATA_DIR=/data \
+    NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
+USER scenshop
+VOLUME /data
+EXPOSE 8765
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8765/v1/health', timeout=4)"]
+# Binding 0.0.0.0 needs an API key: pass -e SCENSHOP_API__API_KEY=... (the server refuses otherwise).
+ENTRYPOINT ["scenshop"]
+CMD ["serve", "--host", "0.0.0.0", "--port", "8765"]
