@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a262ea-21bb-7450-9217-c99b6ab6372d
+status: draft
+created_at: '2026-12-11T02:24:00Z'
+updated_at: '2026-12-11T02:24:00Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: One precedence-ordered configuration surface for CLI and API, and logging/tracing that carries metadata only so private or explicit media content never reaches logs or Logfire
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+- path: src/scenshop/config/__init__.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/config/settings.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/observability/logging.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/observability/safe.py
+  start_line: null
+  end_line: null
+- path: tests/config/__init__.py
+  start_line: null
+  end_line: null
+- path: tests/config/test_settings.py
+  start_line: null
+  end_line: null
+- path: tests/conftest.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
