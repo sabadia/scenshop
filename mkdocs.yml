@@ -1,0 +1,56 @@
+site_name: Scenshop
+site_description: Detect, translate and dub video and audio, from the command line or over a REST API.
+repo_url: https://github.com/sabadia/scenshop
+repo_name: sabadia/scenshop
+edit_uri: edit/main/docs/
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+
+plugins:
+  - search
+  - gen-files:
+      scripts:
+        - scripts/gen_docs_reference.py
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Guide:
+      - Install: install.md
+      - Using the CLI: cli.md
+      - Using the REST API: api.md
+  - Reference:
+      - CLI reference: reference/cli.md
+      - REST API reference: reference/api.md
+      - API stability policy: stability.md
+  - Operations:
+      - Security review: security-review.md
+      - Soak testing: soak.md
+      - Benchmarks:
+          - benchmarks/README.md
+          - "Apple M2 Pro": benchmarks/m2-pro-cpu.md
+          - "GitHub runner, CPU": benchmarks/ci-ubuntu-cpu.md
+  - Decisions:
+      - adr/README.md
+      - "0001 Hexagonal architecture": adr/0001-hexagonal-architecture.md
+      - "0002 Model licensing policy": adr/0002-model-licensing-policy.md
+      - "0003 Job runner": adr/0003-job-runner.md
+      - "0004 Sync strategy": adr/0004-sync-strategy.md
+      - "0005 Logging and privacy": adr/0005-logging-and-privacy.md
+      - "0006 Adult content and cloning": adr/0006-adult-content-and-cloning-policy.md
+      - "0007 Translation providers": adr/0007-translation-providers-and-content-policy.md
+      - "0008 Recognition spikes": adr/0008-speech-recognition-spikes.md
+      - "0009 Voice cloning": adr/0009-voice-cloning.md

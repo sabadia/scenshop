@@ -32,3 +32,6 @@ clients/dart_smoke/.dart_tool/
 # standalone bundle build output
 dist-bundle/
 build/
+
+# built documentation site
+site/
