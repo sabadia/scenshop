@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.4.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.3.0...scenshop-v0.4.0) (2026-12-11)
+
+
+### Features
+
+* **cli:** add --no-separation and --no-diarization, record CI benchmark and re-validated defaults ([#106](https://github.com/sabadia/scenshop/issues/106)) ([52145cd](https://github.com/sabadia/scenshop/commit/52145cd4549fc5323a46492db1ed2931869ff01235478f50f2cb868a18b3004d))
+* **cost:** preflight cost estimate and max-cost enforcement for STT, translation and TTS ([#99](https://github.com/sabadia/scenshop/issues/99)) ([b12e229](https://github.com/sabadia/scenshop/commit/b12e2297596548af75bc90fa874793d64c9703fbaba14cf4417abe201b17e018)), closes [#94](https://github.com/sabadia/scenshop/issues/94)
+* **docker:** add CUDA image and a GHCR publishing workflow ([#105](https://github.com/sabadia/scenshop/issues/105)) ([f5feb05](https://github.com/sabadia/scenshop/commit/f5feb05c550c44a931b76cfe33095df61c3e22ecd70240f26d24f97f828da7c9))
+* **eval:** add benchmark harness, quality metrics and nightly workflow ([#103](https://github.com/sabadia/scenshop/issues/103)) ([d3de78a](https://github.com/sabadia/scenshop/commit/d3de78a7d3bb66b021c37ea93b0d32e1682d63a816e136123f661ac6614eb90d)), closes [#96](https://github.com/sabadia/scenshop/issues/96)
+* **models:** add model manager CLI to list, pull and remove local models ([#101](https://github.com/sabadia/scenshop/issues/101)) ([9b468ba](https://github.com/sabadia/scenshop/commit/9b468bad57a3f08a89e97a3de8e899a93f3de84539f13671b719a46d52162267)), closes [#95](https://github.com/sabadia/scenshop/issues/95)
+
+
+### Bug Fixes
+
+* **models:** free the real Whisper weights when removing a model ([#102](https://github.com/sabadia/scenshop/issues/102)) ([8a1b8d2](https://github.com/sabadia/scenshop/commit/8a1b8d299ad56bfcf151ad39d4e34d48f36150cec06f8588bc9dca618d734288)), closes [#95](https://github.com/sabadia/scenshop/issues/95)
+
+
+### Documentation
+
+* **adr:** record Parakeet, whisper.cpp and rating-classifier spike outcomes ([#104](https://github.com/sabadia/scenshop/issues/104)) ([b8d569b](https://github.com/sabadia/scenshop/commit/b8d569baa1f67e0f2927f7e650d60d8320eadf1c5fe3bd9f4e33a8dd85733c64)), closes [#97](https://github.com/sabadia/scenshop/issues/97)
+
 ## [0.3.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.2.0...scenshop-v0.3.0) (2026-12-11)
 
 
