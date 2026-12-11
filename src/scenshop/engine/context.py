@@ -1,6 +1,7 @@
 """Runtime context handed to every stage."""
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypeVar
@@ -34,6 +35,8 @@ class StageContext:
     outputs: dict[Stage, StageOutput] = field(default_factory=dict)
     cost_lines: list[CostLine] = field(default_factory=list)
     notes: dict[str, Any] = field(default_factory=dict)  # free-form, metadata only, for report.json
+    audit_dir: Path | None = None  # where the consent audit log lives (defaults to the work dir)
+    cleanups: list[Callable[[], None]] = field(default_factory=list)  # run when the job ends
     # set by the engine for the stage currently running
     _stage: Stage | None = None
     _stage_index: int = 0

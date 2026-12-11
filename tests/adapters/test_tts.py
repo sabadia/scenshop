@@ -325,3 +325,106 @@ def test_audio_adapters_are_registered_as_entry_points(name: str) -> None:
     from scenshop.services.registry import load_provider
 
     assert callable(load_provider(name))
+
+
+# ---- ElevenLabs voice cloning -----------------------------------------------------------------
+
+
+def reference_clip(tmp_path: Path) -> Path:
+    clip = tmp_path / "ref.wav"
+    clip.write_bytes(b"RIFF....WAVEfmt ")
+    return clip
+
+
+def test_clone_voice_posts_the_reference_and_returns_the_voice_id(
+    settings: Settings, tmp_path: Path
+) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"voice_id": "abc123", "requires_verification": False})
+
+    voice = eleven(handler, settings).clone_voice(reference_clip(tmp_path), name="scenshop-x")
+    assert voice == "abc123"
+    request = seen[0]
+    assert (request.method, request.url.path) == ("POST", "/v1/voices/add")
+    assert request.headers["xi-api-key"] == "xi-secret"
+    assert request.headers["content-type"].startswith("multipart/form-data")
+    body = request.read()
+    assert b'name="name"' in body
+    assert b"scenshop-x" in body
+    assert b'name="files"' in body
+    assert b"RIFF....WAVEfmt " in body
+
+
+def test_delete_voice_uses_the_delete_endpoint_and_tolerates_missing_voices(
+    settings: Settings,
+) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(404 if len(seen) == 2 else 200, json={"status": "ok"})
+
+    synth = eleven(handler, settings)
+    synth.delete_voice("abc123")
+    synth.delete_voice("abc123")  # already gone: not an error
+    assert [(r.method, r.url.path) for r in seen] == [("DELETE", "/v1/voices/abc123")] * 2
+
+
+def test_delete_voice_rejects_ids_that_could_escape_the_path(settings: Settings) -> None:
+    synth = eleven(lambda _r: httpx.Response(200), settings)
+    with pytest.raises(ProviderError):
+        synth.delete_voice("../voices/other")
+
+
+def test_a_blocked_clone_is_reported_as_a_cloning_refusal_without_the_response_body(
+    settings: Settings, tmp_path: Path
+) -> None:
+    def handler(_r: httpx.Request) -> httpx.Response:
+        return httpx.Response(403, json={"detail": {"data": {"library_voice_id": "SECRET"}}})
+
+    with pytest.raises(ProviderError) as exc:
+        eleven(handler, settings).clone_voice(reference_clip(tmp_path), name="n")
+    assert exc.value.code is ErrorCode.CLONING_NOT_ALLOWED
+    assert "SECRET" not in str(exc.value)
+
+
+def test_a_voice_that_needs_verification_is_deleted_and_refused(
+    settings: Settings, tmp_path: Path
+) -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.method)
+        return httpx.Response(200, json={"voice_id": "v1", "requires_verification": True})
+
+    with pytest.raises(ProviderError):
+        eleven(handler, settings).clone_voice(reference_clip(tmp_path), name="n")
+    assert calls == ["POST", "DELETE"]
+
+
+@pytest.mark.parametrize("payload", [{}, {"voice_id": 5}, {"voice_id": "a/b"}, "nope"])
+def test_malformed_clone_responses_are_provider_errors(
+    settings: Settings, tmp_path: Path, payload: object
+) -> None:
+    with pytest.raises(ProviderError):
+        eleven(lambda _r: httpx.Response(200, json=payload), settings).clone_voice(
+            reference_clip(tmp_path), name="n"
+        )
+
+
+def test_clone_requests_are_retried_on_transient_errors(settings: Settings, tmp_path: Path) -> None:
+    attempts: list[int] = []
+    sleeps: list[float] = []
+
+    def handler(_r: httpx.Request) -> httpx.Response:
+        attempts.append(1)
+        if len(attempts) < 3:
+            return httpx.Response(503)
+        return httpx.Response(200, json={"voice_id": "ok1"})
+
+    voice = eleven(handler, settings, sleeps).clone_voice(reference_clip(tmp_path), name="n")
+    assert voice == "ok1"
+    assert len(sleeps) == 2

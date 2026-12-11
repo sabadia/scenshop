@@ -129,6 +129,20 @@ def dub(
     translator: Annotated[str | None, typer.Option(help="Translation provider.")] = None,
     tts: Annotated[str | None, typer.Option(help="Speech synthesis provider.")] = None,
     voice: Annotated[str | None, typer.Option(help="Use this voice for every speaker.")] = None,
+    clone_voice: Annotated[
+        bool,
+        typer.Option(
+            "--clone-voice",
+            help="Use each speaker's own voice (needs --i-have-consent; never for adult jobs).",
+        ),
+    ] = False,
+    consent: Annotated[
+        bool,
+        typer.Option(
+            "--i-have-consent",
+            help="Confirm every speaker agreed to having their voice cloned.",
+        ),
+    ] = False,
     separation: Annotated[
         bool,
         typer.Option(
@@ -155,6 +169,16 @@ def dub(
     outputs = _choose_outputs(audio, subs)
     media = file.expanduser().resolve()
     source = None if from_.lower() == "auto" else normalize_language(from_)
+    rating = ContentRating.ADULT if adult else state.settings.content.default_rating
+    if clone_voice and rating is ContentRating.ADULT:
+        raise typer.BadParameter(
+            "voice cloning is disabled for adult-rated jobs", param_hint="--clone-voice"
+        )
+    if clone_voice and not consent:
+        raise typer.BadParameter(
+            "voice cloning needs explicit consent: add --i-have-consent once every speaker agreed",
+            param_hint="--clone-voice",
+        )
     request = DubRequest(
         input_path=media,
         outputs=outputs,
@@ -166,7 +190,7 @@ def dub(
         embed_subtitles=embed,
         source_subtitles=source_subs,
         glossary=_parse_glossary(glossary),
-        content_rating=ContentRating.ADULT if adult else state.settings.content.default_rating,
+        content_rating=rating,
         profile=profile,
         providers=ProviderOverrides(
             stt=stt,
@@ -176,6 +200,8 @@ def dub(
             diarization=None if diarization else SKIP,
         ),
         voice=voice,
+        clone_voice=clone_voice,
+        consent_acknowledged=consent,
         max_cost_usd=max_cost,
     )
     manager = state.container.job_manager

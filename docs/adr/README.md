@@ -13,3 +13,4 @@ Superseding a decision means adding a new ADR and marking the old one `Supersede
 | [0006](0006-adult-content-and-cloning-policy.md) | Content rating, provider routing and cloning policy | Accepted |
 | [0007](0007-translation-providers-and-content-policy.md) | Translation providers and vendor content policy | Accepted |
 | [0008](0008-speech-recognition-spikes.md) | Spikes: Parakeet, whisper.cpp, content-rating classifier | Accepted |
+| [0009](0009-voice-cloning.md) | Voice cloning: consent, references, lifecycle, audit log | Accepted |

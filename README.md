@@ -74,6 +74,13 @@ next line. The mix is ducked under the new voice, normalised to -16 LUFS and re-
   `faster-whisper`, `audio-separator`) downloads and verifies a provider's files ahead of time,
   and `scenshop models rm <provider>` frees the space. Files you supplied yourself (for example via
   `SCENSHOP_KOKORO_MODEL_DIR`) are never deleted.
+- **Voice cloning** (optional, off by default): `scenshop dub talk.mp4 --audio --clone-voice
+  --i-have-consent` gives each speaker a voice cloned from their own speech, through ElevenLabs
+  (needs `ELEVENLABS_API_KEY`). Only use it when every speaker agreed. It is refused for adult-rated
+  jobs, the cloned voices are deleted when the job ends, and
+  `<data dir>/audit/cloning-audit.jsonl` records consent and each voice created or deleted (ids only,
+  never audio or text). Speakers with too little clean solo speech keep a stock voice. See
+  [ADR 0009](docs/adr/0009-voice-cloning.md).
 - **Time stretching** uses ffmpeg's `rubberband` filter or the `rubberband` CLI when present and
   `atempo` otherwise (`scenshop doctor` shows which).
 
