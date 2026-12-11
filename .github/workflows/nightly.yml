@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      soak_seconds:
+        description: "Soak test duration in seconds (hosted runners stop jobs after 6 h)"
+        default: "900"
 
 concurrency:
   group: nightly
@@ -54,3 +58,20 @@ jobs:
           name: benchmark
           path: bench-results/
           if-no-files-found: ignore
+
+  soak:
+    name: Soak (concurrent jobs, cancels, cleanup)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Soak
+        run: uv run --locked python scripts/soak.py --duration "${{ github.event.inputs.soak_seconds || '600' }}" --concurrency 4 | tee soak.log
+      - name: Summary
+        if: always()
+        run: |
+          { echo '### Soak'; echo '```'; cat soak.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
