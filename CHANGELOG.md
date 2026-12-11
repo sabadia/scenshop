@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.2.0...scenshop-v0.3.0) (2026-12-11)
+
+
+### Features
+
+* **diarization:** add pyannote speaker labels with speaker-pure segments ([#91](https://github.com/sabadia/scenshop/issues/91)) ([e8581a6](https://github.com/sabadia/scenshop/commit/e8581a6cfd268a5b3d9b891d814845edb66cf5df32a3485376ae26c27d5b47ac)), closes [#84](https://github.com/sabadia/scenshop/issues/84)
+* **dub:** verify real dub end to end and stop fitted clips overlapping the next line ([#92](https://github.com/sabadia/scenshop/issues/92)) ([662000c](https://github.com/sabadia/scenshop/commit/662000ce85b305793c6debb3013bbe65fd4169df03333102aba7478507fbdd25)), closes [#85](https://github.com/sabadia/scenshop/issues/85)
+* **media:** real ffmpeg dub mix, encode and time stretchers ([#87](https://github.com/sabadia/scenshop/issues/87)) ([23aeb6b](https://github.com/sabadia/scenshop/commit/23aeb6bccea84fa7810d5ddb30ba497c9a6a42b8d0cf5998b549bc151ee13185))
+* **separation:** add audio-separator vocal and background split ([#90](https://github.com/sabadia/scenshop/issues/90)) ([22e9fda](https://github.com/sabadia/scenshop/commit/22e9fdaf146fffdfcc9f8d7c1cd2cb34b5fc76b1ea5193a90edf47b6d5b130f2)), closes [#83](https://github.com/sabadia/scenshop/issues/83)
+* **tts:** add Kokoro local and ElevenLabs cloud synthesizers ([#89](https://github.com/sabadia/scenshop/issues/89)) ([ff2675d](https://github.com/sabadia/scenshop/commit/ff2675d01bc957b24d01d1e951ebbc0f9b542e24a53efe039c6faa483080e013))
+
+
+### Documentation
+
+* document dubbed audio, voices, separation and speaker extras ([#93](https://github.com/sabadia/scenshop/issues/93)) ([d5ddb34](https://github.com/sabadia/scenshop/commit/d5ddb34a2f3a19c5ad48e6d4648cfc24640d586d47ed89e39b466594e4babf4a))
+
 ## [0.2.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.1.0...scenshop-v0.2.0) (2026-12-11)
 
 
