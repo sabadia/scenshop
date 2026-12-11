@@ -33,5 +33,8 @@ clients/dart_smoke/.dart_tool/
 dist-bundle/
 build/
 
-# built documentation site
+# built documentation site, and the reference pages generated into docs/ before building
 site/
+docs/reference/cli.md
+docs/reference/api.md
+docs/openapi.json

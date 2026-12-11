@@ -448,7 +448,7 @@ make check          # lint, types, architecture, tests
 make test-int       # integration tests with real ffmpeg
 make openapi        # regenerate openapi.json (CI fails on drift)
 make dart-client    # prove a Dart client can be generated and compiles
-uv run --group docs properdocs serve -f mkdocs.yml     # documentation site
+make docs-serve     # documentation site (Zensical), live preview
 ```
 
 Tests use fake providers; real models run only in the nightly workflow. Fixtures are synthetic: never

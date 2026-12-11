@@ -59,16 +59,19 @@ you want to test high-quality stretching). Add extras only for the providers you
 
 ## Documentation
 
-The docs are Markdown in `docs/`, built with MkDocs Material. The CLI and API reference pages are
-generated at build time from the code (`scripts/gen_docs_reference.py`), so never edit those by hand. To
-preview and to check links:
+The docs are Markdown in `docs/`, built with [Zensical](https://zensical.org) and configured in
+`zensical.toml` (navigation, theme, Markdown extensions). The CLI and API reference pages
+(`docs/reference/cli.md`, `docs/reference/api.md`) and `docs/openapi.json` are generated from the code by
+`scripts/gen_docs_reference.py`, are git-ignored, and must never be edited by hand. Zensical has no
+`gen-files` plugin, so the generator is run explicitly before the build. To preview and to check links:
 
 ```sh
-uv run --group docs properdocs serve -f mkdocs.yml
-uv run --group docs properdocs build --strict -f mkdocs.yml
+make docs-serve    # generate the reference pages, then live preview
+make docs          # generate, then build strictly into ./site
 ```
 
-The build is `strict`: a broken link or a missing nav entry fails the Docs workflow.
+The build is `strict`: a broken link or a page missing from the navigation fails the Docs workflow. When you
+add a page, add it to `nav` in `zensical.toml`.
 
 ## Security and conduct
 

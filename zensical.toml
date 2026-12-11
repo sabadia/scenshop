@@ -1,0 +1,92 @@
+# Documentation site, built with Zensical (https://zensical.org).
+#   make docs        build strictly into ./site (generates the reference pages first)
+#   make docs-serve  live preview
+[project]
+site_name = "Scenshop"
+site_description = "Detect, translate and dub video and audio, from the command line or over a REST API."
+repo_url = "https://github.com/sabadia/scenshop"
+repo_name = "sabadia/scenshop"
+edit_uri = "edit/main/docs/"
+strict = true
+
+nav = [
+  { "Home" = "index.md" },
+  { "Start here" = [
+    { "Getting started" = "getting-started.md" },
+    { "Install" = "install.md" },
+    { "FAQ" = "faq.md" },
+    { "Troubleshooting" = "troubleshooting.md" },
+  ] },
+  { "Concepts" = [
+    { "How it works" = "concepts/how-it-works.md" },
+    { "Providers and profiles" = "concepts/providers.md" },
+    { "Content, privacy and safety" = "concepts/content-and-privacy.md" },
+  ] },
+  { "Guides" = [
+    { "Using the CLI" = "cli.md" },
+    { "Translated subtitles" = "guides/subtitles.md" },
+    { "Dubbed audio" = "guides/dubbing.md" },
+    { "Editing and re-rendering" = "guides/editing.md" },
+    { "Voice cloning" = "guides/voice-cloning.md" },
+    { "Jobs" = "guides/jobs.md" },
+    { "Models" = "guides/models.md" },
+    { "Docker, GPU and Podman" = "guides/docker-gpu.md" },
+    { "Using the REST API" = "api.md" },
+  ] },
+  { "Reference" = [
+    { "CLI reference" = "reference/cli.md" },
+    { "REST API reference" = "reference/api.md" },
+    { "Configuration" = "reference/configuration.md" },
+    { "Error codes" = "reference/errors.md" },
+    { "Events" = "reference/events.md" },
+    { "Job report" = "reference/report.md" },
+    { "Files and data directory" = "reference/files.md" },
+    { "API stability policy" = "stability.md" },
+  ] },
+  { "Development" = [
+    { "Contributing" = "development/contributing.md" },
+    { "Architecture" = "development/architecture.md" },
+    { "Testing" = "development/testing.md" },
+    { "Adding a provider" = "development/adding-a-provider.md" },
+    { "Releases and CI" = "development/releasing.md" },
+  ] },
+  { "Operations" = [
+    { "Security review" = "security-review.md" },
+    { "Observability (Logfire)" = "observability.md" },
+    { "Soak testing" = "soak.md" },
+    { "Benchmarks" = [
+      "benchmarks/README.md",
+      { "Apple M2 Pro" = "benchmarks/m2-pro-cpu.md" },
+      { "GitHub runner, CPU" = "benchmarks/ci-ubuntu-cpu.md" },
+    ] },
+  ] },
+  { "Decisions" = [
+    "adr/README.md",
+    { "0001 Hexagonal architecture" = "adr/0001-hexagonal-architecture.md" },
+    { "0002 Model licensing policy" = "adr/0002-model-licensing-policy.md" },
+    { "0003 Job runner" = "adr/0003-job-runner.md" },
+    { "0004 Sync strategy" = "adr/0004-sync-strategy.md" },
+    { "0005 Logging and privacy" = "adr/0005-logging-and-privacy.md" },
+    { "0006 Adult content and cloning" = "adr/0006-adult-content-and-cloning-policy.md" },
+    { "0007 Translation providers" = "adr/0007-translation-providers-and-content-policy.md" },
+    { "0008 Recognition spikes" = "adr/0008-speech-recognition-spikes.md" },
+    { "0009 Voice cloning" = "adr/0009-voice-cloning.md" },
+  ] },
+]
+
+[project.theme]
+features = [
+  "navigation.sections",
+  "navigation.top",
+  "content.code.copy",
+  "search.suggest",
+]
+
+[project.markdown_extensions]
+admonition = {}
+tables = {}
+toc.permalink = true
+pymdownx.highlight.anchor_linenums = true
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]

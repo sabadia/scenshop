@@ -1,8 +1,11 @@
-"""Build-time reference pages, generated from the code so they cannot drift.
+"""Reference pages generated from the code so they cannot drift (run before building the docs).
 
 - ``reference/cli.md``: the ``--help`` of every command, exactly as the installed CLI prints it.
 - ``reference/api.md``: every REST operation from the OpenAPI document, plus a downloadable
   ``openapi.json``.
+
+The outputs are written into ``docs/`` and are git-ignored; ``make docs`` and the Docs workflow run
+this script before ``zensical build`` (Zensical has no ``gen-files`` plugin).
 """
 
 import json
@@ -10,13 +13,13 @@ import os
 import tempfile
 from pathlib import Path
 
-import mkdocs_gen_files
 import typer.main
 from typer.testing import CliRunner
 
 from scenshop.interfaces.cli.app import app
 
 ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
 RUNNER = CliRunner(env={"NO_COLOR": "1", "COLUMNS": "100", "TERM": "dumb"})
 
 
@@ -73,12 +76,20 @@ def api_page() -> str:
     return "\n".join(out) + "\n"
 
 
-os.environ.setdefault(
-    "SCENSHOP_DATA_DIR", tempfile.mkdtemp(prefix="scenshop-docs-")
-)  # not real data
-with mkdocs_gen_files.open("reference/cli.md", "w") as handle:
-    handle.write(cli_page())
-with mkdocs_gen_files.open("reference/api.md", "w") as handle:
-    handle.write(api_page())
-with mkdocs_gen_files.open("openapi.json", "w") as handle:
-    handle.write((ROOT / "openapi.json").read_text(encoding="utf-8"))
+def write(relative: str, text: str) -> None:
+    target = DOCS / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+
+
+def main() -> None:
+    os.environ.setdefault(
+        "SCENSHOP_DATA_DIR", tempfile.mkdtemp(prefix="scenshop-docs-")
+    )  # not real data
+    write("reference/cli.md", cli_page())
+    write("reference/api.md", api_page())
+    write("openapi.json", (ROOT / "openapi.json").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    main()
