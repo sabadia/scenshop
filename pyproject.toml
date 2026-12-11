@@ -31,6 +31,9 @@ dependencies = [
 [project.scripts]
 scenshop = "scenshop.interfaces.cli.app:app"
 
+[project.entry-points."scenshop.providers"]
+ffmpeg = "scenshop.adapters.media.ffmpeg:FfmpegToolkit"
+
 [dependency-groups]
 dev = [
   "anyio>=4.16.0",
