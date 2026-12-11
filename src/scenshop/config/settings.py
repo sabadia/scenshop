@@ -46,6 +46,10 @@ class ApiSettings(BaseModel):
     api_key: SecretStr | None = None
     cors_origins: list[str] = []
     allow_local_paths: bool = False
+    local_path_roots: list[Path] = Field(
+        default_factory=list,
+        description="When set, registered local files must live under one of these folders.",
+    )
     max_upload_mb: int = Field(default=8192, gt=0)
 
     @property
@@ -154,8 +158,10 @@ class Settings(BaseSettings):
         return self.data_dir / "scenshop.db"
 
     def ensure_dirs(self) -> None:
+        # Media, transcripts and cloning audit logs live here: new folders are owner-only.
+        # Existing folders keep their permissions, because the user may have pointed us at them.
         for d in (self.data_dir, self.jobs_dir, self.media_dir, self.models_dir, self.logs_dir):
-            d.mkdir(parents=True, exist_ok=True)
+            d.mkdir(parents=True, exist_ok=True, mode=0o700)
 
     # ---- secrets -------------------------------------------------------
     def secret(self, field: str) -> str | None:

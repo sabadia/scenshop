@@ -97,6 +97,16 @@ def _last_json_object(text: str) -> dict[str, Any]:
     return json.loads(matches[-1])
 
 
+# Untrusted media may be a playlist or descriptor that points at network URLs or other protocols
+# (a server-side request forgery vector). Plain local files are all this tool ever needs.
+SAFE_INPUT = ("-protocol_whitelist", "file")
+
+
+def media_input(path: Path) -> list[str]:
+    """``-i`` for a file we did not create, restricted to the local file protocol."""
+    return [*SAFE_INPUT, "-i", str(path)]
+
+
 class FfmpegToolkit:
     def __init__(self, ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe") -> None:
         self.ffmpeg = ffmpeg
@@ -142,6 +152,7 @@ class FfmpegToolkit:
                 "json",
                 "-show_format",
                 "-show_streams",
+                *SAFE_INPUT,
                 str(path),
             ]
         )
@@ -166,7 +177,7 @@ class FfmpegToolkit:
         args: list[str] = []
         if start_s is not None:
             args += ["-ss", f"{start_s:.3f}"]
-        args += ["-i", str(src)]
+        args += media_input(src)
         if duration_s is not None:
             args += ["-t", f"{duration_s:.3f}"]
         args += ["-map", "0:a:0" if stream_index is None else f"0:{stream_index}"]
@@ -273,7 +284,7 @@ class FfmpegToolkit:
         )
         single_track = out_ext in _SINGLE_TRACK
 
-        inputs = ["-i", str(spec.media)]
+        inputs = media_input(spec.media)
         next_input = 1
         dub_input: int | None = None
         if spec.dub_audio is not None:
