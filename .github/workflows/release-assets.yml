@@ -150,3 +150,9 @@ jobs:
       - name: Keep only the distribution files
         run: rm -f dist/SHA256SUMS dist/openapi.json
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # PyPI checks the signer of PEP 740 attestations against the registered Trusted
+          # Publisher (this workflow), but when release-please.yml calls this one the signer is the
+          # caller, so every automated release would be rejected. The wheel and sdist still carry
+          # GitHub build provenance (attest job above).
+          attestations: false
