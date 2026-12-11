@@ -7,7 +7,9 @@ import typer
 from scenshop import __version__
 from scenshop.config.settings import load_settings
 from scenshop.interfaces.cli.commands.doctor import doctor
+from scenshop.interfaces.cli.commands.dub import dub
 from scenshop.interfaces.cli.commands.inspect import inspect
+from scenshop.interfaces.cli.commands.jobs import jobs_app
 from scenshop.interfaces.cli.state import AppState
 from scenshop.observability.logging import setup as setup_logging
 from scenshop.services.container import Container
@@ -40,8 +42,12 @@ def main(
     """Scenshop command line interface."""
     settings = load_settings()
     setup_logging("cli", settings, verbosity=verbose)
-    ctx.obj = AppState(settings=settings, container=Container(settings))
+    container = Container(settings)
+    ctx.obj = AppState(settings=settings, container=container)
+    ctx.call_on_close(container.close)
 
 
 app.command("doctor")(doctor)
 app.command("inspect")(inspect)
+app.command("dub")(dub)
+app.add_typer(jobs_app, name="jobs")

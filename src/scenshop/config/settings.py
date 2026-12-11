@@ -98,6 +98,7 @@ class Settings(BaseSettings):
     retention: RetentionSettings = RetentionSettings()
     jobs: JobSettings = JobSettings()
     content: ContentSettings = ContentSettings()
+    fake_providers: bool = False  # deterministic test doubles instead of real providers
     ollama_base_url: str = "http://localhost:11434/v1"
     ollama_model: str = "qwen3:8b"
 

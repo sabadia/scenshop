@@ -5,8 +5,8 @@ import time
 from collections import Counter
 
 from scenshop.domain.errors import CancelledError, ErrorCode, ScenshopError
-from scenshop.domain.events import ArtifactReady
-from scenshop.domain.jobs import Artifact, ArtifactKind
+from scenshop.domain.events import ArtifactReady, StateChanged
+from scenshop.domain.jobs import Artifact, ArtifactKind, JobState
 from scenshop.domain.stage_outputs import (
     DetectOutput,
     FitOutput,
@@ -116,6 +116,7 @@ class PipelineEngine:
             ctx.outputs[stage] = hit
             cached.append(stage.value)
             ctx._emit_progress(1.0, "resumed from checkpoint")
+            self._after(ctx, stage)
             return key
         ctx._emit_progress(0.0, None)
         started = time.monotonic()
@@ -137,7 +138,15 @@ class PipelineEngine:
         ctx.outputs[stage] = output
         ctx._emit_progress(1.0, None)
         self._announce(ctx, output)
+        self._after(ctx, stage)
         return key
+
+    @staticmethod
+    def _after(ctx: StageContext, stage: Stage) -> None:
+        if (
+            stage is Stage.DETECT_LANGUAGE
+        ):  # the user-facing confirmation gate (if any) is behind us
+            ctx.sink.emit(StateChanged(job_id=ctx.job_id, state=JobState.RUNNING))
 
     @staticmethod
     def _announce(ctx: StageContext, output: StageOutput) -> None:

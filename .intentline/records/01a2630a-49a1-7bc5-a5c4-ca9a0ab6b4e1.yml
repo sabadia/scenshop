@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a2630a-49a1-7bc5-a5c4-ca9a0ab6b4e1
+status: draft
+created_at: '2026-12-11T02:59:08Z'
+updated_at: '2026-12-11T02:59:08Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Let any interface submit a dubbing job, watch ordered progress, confirm the language, cancel within seconds and resume after a crash, with jobs isolated in their own processes
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+- path: src/scenshop/config/settings.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/pipeline.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/stages/speech_stages.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/app.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/commands/dub.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/commands/jobs.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/errors.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

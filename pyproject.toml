@@ -34,6 +34,7 @@ scenshop = "scenshop.interfaces.cli.app:app"
 
 [project.entry-points."scenshop.providers"]
 ffmpeg = "scenshop.adapters.media.ffmpeg:FfmpegToolkit"
+fake-providers = "scenshop.adapters.fakes:build_fake_providers"
 
 [dependency-groups]
 dev = [
