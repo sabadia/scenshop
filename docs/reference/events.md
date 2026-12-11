@@ -52,8 +52,9 @@ Behaviour you can rely on:
 ```python
 import httpx, json
 
-with httpx.stream("GET", f"{base}/v1/jobs/{job_id}/events",
-                  headers={"X-API-Key": key}, timeout=None) as r:
+with httpx.stream(
+    "GET", f"{base}/v1/jobs/{job_id}/events", headers={"X-API-Key": key}, timeout=None
+) as r:
     event = None
     for line in r.iter_lines():
         if line.startswith("event:"):

@@ -41,8 +41,7 @@ class MySynthesizer:
     def __init__(self, *, settings: Settings, hardware: HardwareProfile) -> None:
         self._key = settings.secret("elevenlabs_api_key")
 
-    def voices(self, language: LanguageCode) -> list[VoiceInfo]:
-        ...
+    def voices(self, language: LanguageCode) -> list[VoiceInfo]: ...
 
     def synthesize(self, text, *, voice, language, out_path, unit_id) -> SynthClip:
         httpx = import_optional("httpx", "uv sync")
@@ -72,12 +71,12 @@ ProviderInfo(
     display="My TTS",
     local=False,
     license="Commercial API",
-    requires_keys=("my_api_key",),        # field names on Settings
-    python_modules=("httpx",),            # importable modules that must exist
-    languages=frozenset({"en", "es"}),    # None means all
-    allows_explicit_content=False,        # see below
+    requires_keys=("my_api_key",),  # field names on Settings
+    python_modules=("httpx",),  # importable modules that must exist
+    languages=frozenset({"en", "es"}),  # None means all
+    allows_explicit_content=False,  # see below
     supports_cloning=False,
-    usd_per_1k_chars=0.02,                # list price, for estimates
+    usd_per_1k_chars=0.02,  # list price, for estimates
 )
 ```
 

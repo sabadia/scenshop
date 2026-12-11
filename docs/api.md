@@ -158,13 +158,23 @@ http = httpx.Client(base_url=BASE, headers={"X-API-Key": KEY}, timeout=60)
 with open("talk.mp4", "rb") as f:
     media = http.post("/v1/media", files={"file": f}).raise_for_status().json()
 
-job = http.post("/v1/jobs", json={
-    "media_id": media["id"], "outputs": {"subtitles": True, "dub_audio": True},
-    "target_lang": "es", "source_lang": "en",
-}).raise_for_status().json()
+job = (
+    http.post(
+        "/v1/jobs",
+        json={
+            "media_id": media["id"],
+            "outputs": {"subtitles": True, "dub_audio": True},
+            "target_lang": "es",
+            "source_lang": "en",
+        },
+    )
+    .raise_for_status()
+    .json()
+)
 
-with httpx.stream("GET", f"{BASE}/v1/jobs/{job['id']}/events",
-                  headers={"X-API-Key": KEY}, timeout=None) as events:
+with httpx.stream(
+    "GET", f"{BASE}/v1/jobs/{job['id']}/events", headers={"X-API-Key": KEY}, timeout=None
+) as events:
     for line in events.iter_lines():
         if line.startswith("data:"):
             e = json.loads(line[5:])
