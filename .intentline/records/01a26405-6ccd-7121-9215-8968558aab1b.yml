@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a26405-6ccd-7121-9215-8968558aab1b
+status: draft
+created_at: '2026-12-11T07:33:26Z'
+updated_at: '2026-12-11T07:33:26Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Let people opt out of the expensive optional dub stages and record the M7 benchmark findings and default validation
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: README.md
+  start_line: null
+  end_line: null
+- path: docs/adr/0008-speech-recognition-spikes.md
+  start_line: null
+  end_line: null
+- path: docs/benchmarks/README.md
+  start_line: null
+  end_line: null
+- path: docs/benchmarks/ci-ubuntu-cpu.json
+  start_line: null
+  end_line: null
+- path: docs/benchmarks/ci-ubuntu-cpu.md
+  start_line: null
+  end_line: null
+- path: scripts/bench_dub.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/hardware/selection.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/commands/dub.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

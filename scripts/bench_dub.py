@@ -243,7 +243,7 @@ def main() -> int:
             "drift_max_s": max(drifts, default=0.0),
             "loudness_lufs": integrated_lufs(dub),
             "background_chord_share": tonal_share(head, rate, CHORD),
-            "dub_roundtrip_wer": wer(" ".join(SPANISH), dub_text),
+            "dub_roundtrip_wer": wer(" ".join(SPANISH[: report["units"]]), dub_text),
             "source_wer": wer(" ".join(t for _, t in ENGLISH), source_text),
             "units_kept_original": sum(
                 r.strategy is FitStrategy.KEEP_ORIGINAL for r in fit.results

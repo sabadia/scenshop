@@ -85,3 +85,10 @@ def test_inspect_detect_reports_unavailable_provider_cleanly(
     result = runner.invoke(app, ["inspect", str(wav), "--detect"])
     assert result.exit_code == 3
     assert "provider_unavailable" in result.output
+
+
+def test_dub_help_lists_the_stage_switches() -> None:
+    result = runner.invoke(app, ["dub", "--help"])
+    assert result.exit_code == 0
+    assert "--no-separation" in result.output
+    assert "--no-diarization" in result.output

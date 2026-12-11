@@ -1,0 +1,43 @@
+{
+  "label": "ci-ubuntu-cpu",
+  "date": "2026-12-11",
+  "version": "0.3.0",
+  "python": "3.13.18",
+  "stt_model": "small",
+  "hardware": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "cpu_count": 4,
+    "accelerators": [
+      "cpu"
+    ]
+  },
+  "metrics": {
+    "drift_p95_s": 0.0,
+    "drift_max_s": 0.0,
+    "loudness_lufs": -16.0,
+    "background_chord_share": 0.9993081335142122,
+    "dub_roundtrip_wer": 0.3076923076923077,
+    "source_wer": 0.0,
+    "units_kept_original": 0,
+    "wall_s": 594.3358331979999,
+    "rtf": 29.716791659899997
+  },
+  "fit_strategies": {
+    "none": 1,
+    "borrow_gap": 1
+  },
+  "stage_seconds": {
+    "probe": 0.037,
+    "extract_audio": 0.112,
+    "detect_language": 6.691,
+    "separate": 580.129,
+    "transcribe": 2.372,
+    "segment": 0.0,
+    "translate": 0.0,
+    "synthesize": 2.398,
+    "fit": 0.0,
+    "mix": 1.985,
+    "mux": 0.606
+  }
+}

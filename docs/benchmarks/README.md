@@ -23,3 +23,17 @@ fail on regressions. Translation is scripted: these numbers say nothing about tr
   about 4 s. Separation ran on CPU although MPS was available; whether the MPS path is faster and
   correct has not been measured yet.
 - The wall time includes one-off model loads, so the real-time factor falls on longer inputs.
+
+## Reading the CI report (`ci-ubuntu-cpu`, GitHub runner, 4 CPUs, no GPU)
+
+- Same targets met (drift 0 ms, -16.0 LUFS, background 99.9%). This was a cold run: models were
+  downloaded during it, so wall time is inflated.
+- **Separation took 580 s for 20 s of audio** (about 29x real time) on 4 CPU cores. BS-Roformer is
+  a heavy model, and on CPU-only machines it dominates everything else (STT 2.4 s, synthesis
+  2.4 s, mix 2.0 s). Use `scenshop dub --no-separation` to skip it: the dub is then mixed without
+  the original music and effects, which is the trade-off to weigh. A lighter separation model is
+  the obvious follow-up.
+- The whole-script `Dub round-trip WER` of 30.8% in this file is a harness artefact, not a quality
+  problem: Whisper on Linux produced two units instead of three, so the dub spoke two of the
+  three scripted lines but was scored against all three. The script now scores against the lines
+  actually used. Reports produced before that fix (this one) carry the old figure.

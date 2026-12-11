@@ -45,6 +45,14 @@ took 1.9 s. Any speech-to-text swap has to be judged against that.
 - If built later: local only, opt-in, a suggestion that never overrides the user, run on a few
   sampled frames, no frames or scores persisted, with a documented evaluation.
 
+### Defaults re-validated (M7 exit criterion)
+Measured by `scripts/bench_dub.py` on the M2 Pro and on a GitHub CPU runner
+(`docs/benchmarks/`): the current defaults (faster-whisper / mlx-whisper, Kokoro, BS-Roformer
+separation, `atempo` stretching, loudnorm to -16 LUFS) meet every quality target on both machines.
+They are kept. The one default with a real cost problem is **separation on CPU** (580 s for 20 s
+on a 4-core runner); it stays on by default because it preserves the original soundtrack, and
+`--no-separation` is the documented escape hatch. Revisit with a lighter model.
+
 ## Consequences
 No new dependencies. The benchmark harness (`scripts/bench_dub.py`) is where a Parakeet or
 whisper.cpp comparison would be measured first, on the same generated clip plus a few real
