@@ -10,6 +10,7 @@ from scenshop.interfaces.cli.commands.doctor import doctor
 from scenshop.interfaces.cli.commands.dub import dub
 from scenshop.interfaces.cli.commands.inspect import inspect
 from scenshop.interfaces.cli.commands.jobs import jobs_app
+from scenshop.interfaces.cli.commands.serve import serve
 from scenshop.interfaces.cli.state import AppState
 from scenshop.observability.logging import setup as setup_logging
 from scenshop.services.container import Container
@@ -50,4 +51,5 @@ def main(
 app.command("doctor")(doctor)
 app.command("inspect")(inspect)
 app.command("dub")(dub)
+app.command("serve")(serve)
 app.add_typer(jobs_app, name="jobs")

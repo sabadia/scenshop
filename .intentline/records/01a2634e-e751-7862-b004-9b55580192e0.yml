@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a2634e-e751-7862-b004-9b55580192e0
+status: draft
+created_at: '2026-12-11T04:14:05Z'
+updated_at: '2026-12-11T04:14:05Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: 'Expose the engine over a REST API (FastAPI) that a Flutter client can consume: uploads, jobs, SSE progress with replay, problem+json errors, optional API key, loopback-only by default'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: Makefile
+  start_line: null
+  end_line: null
+- path: openapi.json
+  start_line: null
+  end_line: null
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/errors.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/jobs.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/language.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/api/__init__.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/api/app.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

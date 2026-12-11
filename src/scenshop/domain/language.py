@@ -105,3 +105,10 @@ def language_name(code: str) -> str:
     """``"ja"`` -> ``"Japanese"``; unknown codes are returned unchanged."""
     name = _WHISPER_NAMES.get(code)
     return name.title() if name else code
+
+
+def supported_languages() -> list[tuple[str, str]]:
+    """``(code, English name)`` for every language the speech models understand, sorted by name."""
+    return sorted(
+        ((code, name.title()) for code, name in _WHISPER_NAMES.items()), key=lambda x: x[1]
+    )

@@ -109,7 +109,7 @@
       "type": "string"
     }
   },
-  "description": "What the user wants done to one media file.",
+  "description": "A job as the engine runs it: the options plus the file.",
   "properties": {
     "auto_confirm": {
       "default": false,

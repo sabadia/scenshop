@@ -185,6 +185,9 @@
         "invalid_request",
         "media_not_found",
         "media_unsupported",
+        "upload_too_large",
+        "unauthorized",
+        "forbidden",
         "no_audio_stream",
         "tool_missing",
         "tool_failed",
@@ -195,6 +198,7 @@
         "cloning_not_allowed",
         "cost_limit_exceeded",
         "job_not_found",
+        "artifact_not_found",
         "job_state_conflict",
         "cancelled",
         "internal"
