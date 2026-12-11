@@ -1,8 +1,8 @@
 """Language detection, separation, transcription, diarization, segmentation."""
 
 from scenshop.domain.errors import ErrorCode, ScenshopError
-from scenshop.domain.events import AwaitingConfirmation, StateChanged
-from scenshop.domain.jobs import CostEstimate, JobState
+from scenshop.domain.events import AwaitingConfirmation
+from scenshop.domain.jobs import CostEstimate
 from scenshop.domain.stage_outputs import (
     DetectOutput,
     DiarizeOutput,
@@ -45,7 +45,6 @@ class DetectLanguageStage(PipelineStage):
                 )
             )
             source = ctx.gate.confirm(detection, CostEstimate())
-            ctx.sink.emit(StateChanged(job_id=ctx.job_id, state=JobState.RUNNING))
         if request.outputs.dub_audio and source == request.target_lang:
             msg = f"the audio is already in '{source}'; choose a different target language"
             raise ScenshopError(msg, code=ErrorCode.INVALID_REQUEST)

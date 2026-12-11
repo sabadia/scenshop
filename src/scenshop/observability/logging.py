@@ -9,6 +9,7 @@ Never log transcript or translation text, audio, or frames; use
 import json
 import logging
 import sys
+from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, datetime
 from logging.handlers import RotatingFileHandler
 from typing import Any, Literal
@@ -143,3 +144,10 @@ def reset() -> None:
 def trace_context() -> dict[str, str]:
     """Carrier to hand to a worker subprocess so its spans join the parent trace."""
     return dict(logfire.get_context())
+
+
+def attach_trace(carrier: dict[str, str]) -> AbstractContextManager[None]:
+    """Join the trace of the process that spawned this worker (no-op for an empty carrier)."""
+    if not carrier:
+        return nullcontext()
+    return logfire.attach_context(carrier)
