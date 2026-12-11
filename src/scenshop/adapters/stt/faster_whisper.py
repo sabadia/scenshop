@@ -1,6 +1,5 @@
 """faster-whisper (CTranslate2) adapter: CPU int8 and NVIDIA CUDA float16."""
 
-import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -67,7 +66,8 @@ class FasterWhisperStt:
     def models(self) -> list[ModelInfo]:
         found = self._cached()
         root = Path(self._root)
-        size = sum(f.stat().st_size for f in found.rglob("*") if f.is_file()) if found else 0
+        revision = self._revision(found) if found else None
+        size = revision.size_on_disk if revision is not None else 0
         return [
             ModelInfo(
                 provider=self.name,
@@ -90,18 +90,31 @@ class FasterWhisperStt:
         progress(1.0, None)
         return self.models()
 
+    def _revision(self, snapshot: Path) -> Any:
+        """The cache entry for ``snapshot``. Weights can live in a blob store shared by every
+        repo, outside the repo folder, so sizes and deletion go through huggingface_hub."""
+        hub = import_optional("huggingface_hub", "uv sync --extra local-stt")
+        wanted = snapshot.resolve()
+        for repo in hub.scan_cache_dir(cache_dir=self._root).repos:
+            for revision in repo.revisions:
+                if Path(revision.snapshot_path).resolve() == wanted:
+                    return revision
+        return None
+
     def remove(self) -> int:
         found = self._cached()
         if found is None:
             return 0
-        repo = found.parents[1]  # <cache>/models--org--name/snapshots/<rev>
-        if not repo.name.startswith("models--") or Path(self._root) not in repo.parents:
-            msg = "unexpected Whisper cache layout; refusing to delete"
+        revision = self._revision(found)
+        if revision is None:  # cached but not in the managed cache: not ours to delete
+            msg = "the Whisper files are not in scenshop's model cache; refusing to delete"
             raise ProviderError(msg, code=ErrorCode.INVALID_REQUEST)
-        size = sum(f.stat().st_size for f in repo.rglob("*") if f.is_file())
+        hub = import_optional("huggingface_hub", "uv sync --extra local-stt")
+        strategy = hub.scan_cache_dir(cache_dir=self._root).delete_revisions(revision.commit_hash)
+        freed = int(strategy.expected_freed_size)
         self._model = None
-        shutil.rmtree(repo)
-        return size
+        strategy.execute()
+        return freed
 
     def _get(self) -> Any:
         if self._model is None:

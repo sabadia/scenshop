@@ -1,6 +1,7 @@
 """Model manager: provider ModelManaged implementations, the service, and the CLI."""
 
 import json
+import shutil
 import sys
 import types
 from pathlib import Path
@@ -135,7 +136,42 @@ def fake_download(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, bool]]:
     module = types.SimpleNamespace(download_model=download_model)
     monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(utils=module))
     monkeypatch.setitem(sys.modules, "faster_whisper.utils", module)
+    monkeypatch.setitem(sys.modules, "huggingface_hub", FakeHub)
     return calls
+
+
+class FakeHub:
+    """Just enough of ``huggingface_hub.scan_cache_dir`` over the fake cache layout above."""
+
+    @staticmethod
+    def scan_cache_dir(cache_dir: str) -> Any:
+        repos = []
+        for repo_dir in sorted(Path(cache_dir).glob("models--*")):
+            revisions = []
+            for snap in (repo_dir / "snapshots").glob("*"):
+                size = sum(f.stat().st_size for f in snap.rglob("*") if f.is_file())
+                revisions.append(
+                    types.SimpleNamespace(
+                        snapshot_path=snap,
+                        commit_hash=snap.name,
+                        size_on_disk=size,
+                        repo_dir=repo_dir,
+                    )
+                )
+            repos.append(types.SimpleNamespace(revisions=revisions))
+
+        def delete_revisions(*hashes: str) -> Any:
+            targets = [r for repo in repos for r in repo.revisions if r.commit_hash in hashes]
+
+            def execute() -> None:
+                for revision in targets:
+                    shutil.rmtree(revision.repo_dir)
+
+            return types.SimpleNamespace(
+                expected_freed_size=sum(r.size_on_disk for r in targets), execute=execute
+            )
+
+        return types.SimpleNamespace(repos=repos, delete_revisions=delete_revisions)
 
 
 def test_whisper_lists_pulls_and_removes_one_model(
@@ -149,6 +185,20 @@ def test_whisper_lists_pulls_and_removes_one_model(
     assert stt.remove() == 50
     assert not stt.models()[0].installed
     assert stt.remove() == 0  # nothing left to remove
+
+
+def test_whisper_never_deletes_a_cached_model_outside_its_own_cache(
+    settings: Settings, fake_download: list[tuple[str, bool]], tmp_path: Path
+) -> None:
+    stt = FasterWhisperStt(settings=settings.model_copy(update={"stt_model": "small"}), hardware=HW)
+    elsewhere = tmp_path / "elsewhere" / "models--Systran--faster-whisper-small" / "snapshots" / "x"
+    elsewhere.mkdir(parents=True)
+    module: Any = sys.modules["faster_whisper.utils"]
+    module.download_model = lambda *a, **k: str(elsewhere)  # cached, but not in our cache
+    with pytest.raises(ProviderError) as exc:
+        stt.remove()
+    assert exc.value.code is ErrorCode.INVALID_REQUEST
+    assert elsewhere.is_dir()
 
 
 def test_whisper_bad_model_name_is_a_clean_error(
@@ -199,3 +249,24 @@ def test_cli_ls_json_pull_and_rm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 
     bad = runner.invoke(app, ["models", "pull", "nope"])
     assert bad.exit_code == 2  # invalid request
+
+
+def test_whisper_remove_works_when_the_data_dir_is_behind_a_symlink(
+    tmp_path: Path, fake_download: list[tuple[str, bool]]
+) -> None:
+    """Regression: download_model returns resolved paths, the configured root may not be."""
+    real = tmp_path / "real"
+    real.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(real, target_is_directory=True)
+    settings = Settings(data_dir=link, stt_model="small")
+    stt = FasterWhisperStt(settings=settings, hardware=HW)
+    stt.pull(noop)
+    module: Any = sys.modules["faster_whisper.utils"]
+    resolving = module.download_model
+
+    def resolved(size: str, local_files_only: bool = False, cache_dir: str | None = None) -> str:
+        return str(Path(resolving(size, local_files_only, cache_dir)).resolve())
+
+    module.download_model = resolved
+    assert stt.remove() == 50
