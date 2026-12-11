@@ -11,6 +11,10 @@ COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_CONSTRAINT="" \
     UV_PYTHON_INSTALL_DIR=/opt/python UV_PROJECT_ENVIRONMENT=/app/.venv
 WORKDIR /app
+# some dependencies (diffq, via pyannote) are source-only and need a C compiler to build
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
 RUN uv python install 3.13
 COPY pyproject.toml uv.lock README.md LICENSE.txt ./
 ARG EXTRAS="--extra local-stt --extra local-tts --extra separation --extra diarization"
