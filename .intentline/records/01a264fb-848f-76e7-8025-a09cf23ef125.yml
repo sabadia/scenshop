@@ -1,0 +1,35 @@
+schema_version: 1
+id: 01a264fb-848f-76e7-8025-a09cf23ef125
+status: draft
+created_at: '2026-12-11T12:02:14Z'
+updated_at: '2026-12-11T12:02:14Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Release 1.0.0 without waiting for the soak test
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: README.md
+  start_line: null
+  end_line: null
+- path: docs/install.md
+  start_line: null
+  end_line: null
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+- path: release-please-config.json
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
