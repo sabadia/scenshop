@@ -1,0 +1,523 @@
+{
+  "$defs": {
+    "Artifact": {
+      "properties": {
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ArtifactKind"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Language"
+        },
+        "mime_type": {
+          "title": "Mime Type",
+          "type": "string"
+        },
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        },
+        "size_bytes": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "filename",
+        "path",
+        "mime_type"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "ArtifactKind": {
+      "enum": [
+        "dubbed_media",
+        "dub_audio",
+        "subtitles",
+        "transcript",
+        "report"
+      ],
+      "title": "ArtifactKind",
+      "type": "string"
+    },
+    "ArtifactReady": {
+      "properties": {
+        "artifact": {
+          "$ref": "#/$defs/Artifact"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "seq": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        },
+        "type": {
+          "const": "artifact_ready",
+          "default": "artifact_ready",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id",
+        "artifact"
+      ],
+      "title": "ArtifactReady",
+      "type": "object"
+    },
+    "AwaitingConfirmation": {
+      "properties": {
+        "cost_estimate": {
+          "$ref": "#/$defs/CostEstimate",
+          "default": {
+            "lines": []
+          }
+        },
+        "detection": {
+          "$ref": "#/$defs/LanguageDetection"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "seq": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        },
+        "type": {
+          "const": "awaiting_confirmation",
+          "default": "awaiting_confirmation",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id",
+        "detection"
+      ],
+      "title": "AwaitingConfirmation",
+      "type": "object"
+    },
+    "CostEstimate": {
+      "properties": {
+        "lines": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CostLine"
+          },
+          "title": "Lines",
+          "type": "array"
+        }
+      },
+      "title": "CostEstimate",
+      "type": "object"
+    },
+    "CostLine": {
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "usd": {
+          "title": "Usd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "provider",
+        "unit",
+        "quantity",
+        "usd"
+      ],
+      "title": "CostLine",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "enum": [
+        "invalid_request",
+        "media_not_found",
+        "media_unsupported",
+        "no_audio_stream",
+        "tool_missing",
+        "tool_failed",
+        "language_not_detected",
+        "provider_unavailable",
+        "provider_failed",
+        "content_refused",
+        "cloning_not_allowed",
+        "cost_limit_exceeded",
+        "job_not_found",
+        "job_state_conflict",
+        "cancelled",
+        "internal"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "ErrorInfo": {
+      "description": "Serializable error: stable code, human message, retry hint.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "JobFailed": {
+      "properties": {
+        "error": {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "seq": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        },
+        "type": {
+          "const": "failed",
+          "default": "failed",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id",
+        "error"
+      ],
+      "title": "JobFailed",
+      "type": "object"
+    },
+    "JobState": {
+      "enum": [
+        "queued",
+        "probing",
+        "awaiting_confirmation",
+        "running",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "interrupted"
+      ],
+      "title": "JobState",
+      "type": "string"
+    },
+    "LanguageDetection": {
+      "description": "Result of spoken-language identification on the primary audio stream.",
+      "properties": {
+        "alternatives": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LanguageScore"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "language": {
+          "title": "Language",
+          "type": "string"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider"
+        },
+        "speech_seconds": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Speech Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "language",
+        "confidence"
+      ],
+      "title": "LanguageDetection",
+      "type": "object"
+    },
+    "LanguageScore": {
+      "properties": {
+        "language": {
+          "title": "Language",
+          "type": "string"
+        },
+        "probability": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Probability",
+          "type": "number"
+        }
+      },
+      "required": [
+        "language",
+        "probability"
+      ],
+      "title": "LanguageScore",
+      "type": "object"
+    },
+    "Stage": {
+      "enum": [
+        "probe",
+        "extract_audio",
+        "detect_language",
+        "separate",
+        "transcribe",
+        "diarize",
+        "segment",
+        "translate",
+        "subtitles",
+        "synthesize",
+        "fit",
+        "mix",
+        "mux"
+      ],
+      "title": "Stage",
+      "type": "string"
+    },
+    "StageProgress": {
+      "properties": {
+        "eta_s": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eta S"
+        },
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        },
+        "overall": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Overall",
+          "type": "number"
+        },
+        "progress": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Progress",
+          "type": "number"
+        },
+        "seq": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "stage": {
+          "$ref": "#/$defs/Stage"
+        },
+        "stage_count": {
+          "minimum": 1,
+          "title": "Stage Count",
+          "type": "integer"
+        },
+        "stage_index": {
+          "minimum": 0,
+          "title": "Stage Index",
+          "type": "integer"
+        },
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        },
+        "type": {
+          "const": "stage_progress",
+          "default": "stage_progress",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id",
+        "stage",
+        "stage_index",
+        "stage_count",
+        "progress",
+        "overall"
+      ],
+      "title": "StageProgress",
+      "type": "object"
+    },
+    "StateChanged": {
+      "properties": {
+        "job_id": {
+          "format": "uuid",
+          "title": "Job Id",
+          "type": "string"
+        },
+        "seq": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "state": {
+          "$ref": "#/$defs/JobState"
+        },
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        },
+        "type": {
+          "const": "state_changed",
+          "default": "state_changed",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id",
+        "state"
+      ],
+      "title": "StateChanged",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "artifact_ready": "#/$defs/ArtifactReady",
+      "awaiting_confirmation": "#/$defs/AwaitingConfirmation",
+      "failed": "#/$defs/JobFailed",
+      "stage_progress": "#/$defs/StageProgress",
+      "state_changed": "#/$defs/StateChanged"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/StageProgress"
+    },
+    {
+      "$ref": "#/$defs/StateChanged"
+    },
+    {
+      "$ref": "#/$defs/AwaitingConfirmation"
+    },
+    {
+      "$ref": "#/$defs/ArtifactReady"
+    },
+    {
+      "$ref": "#/$defs/JobFailed"
+    }
+  ]
+}

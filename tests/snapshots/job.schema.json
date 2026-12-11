@@ -1,0 +1,595 @@
+{
+  "$defs": {
+    "Artifact": {
+      "properties": {
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ArtifactKind"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Language"
+        },
+        "mime_type": {
+          "title": "Mime Type",
+          "type": "string"
+        },
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        },
+        "size_bytes": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "filename",
+        "path",
+        "mime_type"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "ArtifactKind": {
+      "enum": [
+        "dubbed_media",
+        "dub_audio",
+        "subtitles",
+        "transcript",
+        "report"
+      ],
+      "title": "ArtifactKind",
+      "type": "string"
+    },
+    "ContentRating": {
+      "enum": [
+        "general",
+        "adult"
+      ],
+      "title": "ContentRating",
+      "type": "string"
+    },
+    "CostEstimate": {
+      "properties": {
+        "lines": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CostLine"
+          },
+          "title": "Lines",
+          "type": "array"
+        }
+      },
+      "title": "CostEstimate",
+      "type": "object"
+    },
+    "CostLine": {
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "usd": {
+          "title": "Usd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "provider",
+        "unit",
+        "quantity",
+        "usd"
+      ],
+      "title": "CostLine",
+      "type": "object"
+    },
+    "DubRequest": {
+      "description": "What the user wants done to one media file.",
+      "properties": {
+        "auto_confirm": {
+          "default": false,
+          "title": "Auto Confirm",
+          "type": "boolean"
+        },
+        "clone_voice": {
+          "default": false,
+          "title": "Clone Voice",
+          "type": "boolean"
+        },
+        "consent_acknowledged": {
+          "default": false,
+          "title": "Consent Acknowledged",
+          "type": "boolean"
+        },
+        "content_rating": {
+          "$ref": "#/$defs/ContentRating",
+          "default": "general"
+        },
+        "embed_subtitles": {
+          "default": true,
+          "title": "Embed Subtitles",
+          "type": "boolean"
+        },
+        "input_path": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Path"
+        },
+        "keep_original_audio": {
+          "default": true,
+          "title": "Keep Original Audio",
+          "type": "boolean"
+        },
+        "max_cost_usd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Cost Usd"
+        },
+        "media_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Media Id"
+        },
+        "outputs": {
+          "$ref": "#/$defs/OutputSelection"
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Profile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "providers": {
+          "$ref": "#/$defs/ProviderOverrides",
+          "default": {
+            "diarization": null,
+            "separation": null,
+            "stt": null,
+            "translation": null,
+            "tts": null
+          }
+        },
+        "source_lang": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Lang"
+        },
+        "subtitle_formats": {
+          "default": [
+            "srt"
+          ],
+          "items": {
+            "$ref": "#/$defs/SubtitleFormat"
+          },
+          "title": "Subtitle Formats",
+          "type": "array"
+        },
+        "target_lang": {
+          "default": "en",
+          "title": "Target Lang",
+          "type": "string"
+        },
+        "voice": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Voice"
+        }
+      },
+      "required": [
+        "outputs"
+      ],
+      "title": "DubRequest",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "enum": [
+        "invalid_request",
+        "media_not_found",
+        "media_unsupported",
+        "no_audio_stream",
+        "tool_missing",
+        "tool_failed",
+        "language_not_detected",
+        "provider_unavailable",
+        "provider_failed",
+        "content_refused",
+        "cloning_not_allowed",
+        "cost_limit_exceeded",
+        "job_not_found",
+        "job_state_conflict",
+        "cancelled",
+        "internal"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "ErrorInfo": {
+      "description": "Serializable error: stable code, human message, retry hint.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ErrorInfo",
+      "type": "object"
+    },
+    "JobState": {
+      "enum": [
+        "queued",
+        "probing",
+        "awaiting_confirmation",
+        "running",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "interrupted"
+      ],
+      "title": "JobState",
+      "type": "string"
+    },
+    "LanguageDetection": {
+      "description": "Result of spoken-language identification on the primary audio stream.",
+      "properties": {
+        "alternatives": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LanguageScore"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "language": {
+          "title": "Language",
+          "type": "string"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider"
+        },
+        "speech_seconds": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Speech Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "language",
+        "confidence"
+      ],
+      "title": "LanguageDetection",
+      "type": "object"
+    },
+    "LanguageScore": {
+      "properties": {
+        "language": {
+          "title": "Language",
+          "type": "string"
+        },
+        "probability": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Probability",
+          "type": "number"
+        }
+      },
+      "required": [
+        "language",
+        "probability"
+      ],
+      "title": "LanguageScore",
+      "type": "object"
+    },
+    "OutputSelection": {
+      "properties": {
+        "dub_audio": {
+          "default": false,
+          "title": "Dub Audio",
+          "type": "boolean"
+        },
+        "subtitles": {
+          "default": false,
+          "title": "Subtitles",
+          "type": "boolean"
+        }
+      },
+      "title": "OutputSelection",
+      "type": "object"
+    },
+    "Profile": {
+      "enum": [
+        "hybrid",
+        "local",
+        "cloud"
+      ],
+      "title": "Profile",
+      "type": "string"
+    },
+    "ProviderOverrides": {
+      "description": "Explicit provider names; ``None`` lets hardware/profile selection decide.",
+      "properties": {
+        "diarization": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diarization"
+        },
+        "separation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Separation"
+        },
+        "stt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stt"
+        },
+        "translation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Translation"
+        },
+        "tts": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tts"
+        }
+      },
+      "title": "ProviderOverrides",
+      "type": "object"
+    },
+    "Stage": {
+      "enum": [
+        "probe",
+        "extract_audio",
+        "detect_language",
+        "separate",
+        "transcribe",
+        "diarize",
+        "segment",
+        "translate",
+        "subtitles",
+        "synthesize",
+        "fit",
+        "mix",
+        "mux"
+      ],
+      "title": "Stage",
+      "type": "string"
+    },
+    "SubtitleFormat": {
+      "enum": [
+        "srt",
+        "vtt"
+      ],
+      "title": "SubtitleFormat",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "artifacts": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "cost": {
+      "$ref": "#/$defs/CostEstimate",
+      "default": {
+        "lines": []
+      }
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "detection": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LanguageDetection"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+    },
+    "progress": {
+      "default": 0.0,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Progress",
+      "type": "number"
+    },
+    "request": {
+      "$ref": "#/$defs/DubRequest"
+    },
+    "stage": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Stage"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "state": {
+      "$ref": "#/$defs/JobState",
+      "default": "queued"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "request"
+  ],
+  "title": "Job",
+  "type": "object"
+}

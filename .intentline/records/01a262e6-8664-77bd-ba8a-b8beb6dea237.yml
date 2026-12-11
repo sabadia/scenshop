@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a262e6-8664-77bd-ba8a-b8beb6dea237
+status: draft
+created_at: '2026-12-11T02:20:04Z'
+updated_at: '2026-12-11T02:20:04Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: A single typed vocabulary (requests, jobs, transcripts, events, provider capabilities, errors) shared by CLI and API, with cloning rules and adult-routing metadata encoded in the model layer
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: src/scenshop/domain/dubbing.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/errors.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/events.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/hardware.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/jobs.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/language.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/media.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/providers.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

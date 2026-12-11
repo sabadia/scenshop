@@ -1,0 +1,250 @@
+{
+  "$defs": {
+    "ContentRating": {
+      "enum": [
+        "general",
+        "adult"
+      ],
+      "title": "ContentRating",
+      "type": "string"
+    },
+    "OutputSelection": {
+      "properties": {
+        "dub_audio": {
+          "default": false,
+          "title": "Dub Audio",
+          "type": "boolean"
+        },
+        "subtitles": {
+          "default": false,
+          "title": "Subtitles",
+          "type": "boolean"
+        }
+      },
+      "title": "OutputSelection",
+      "type": "object"
+    },
+    "Profile": {
+      "enum": [
+        "hybrid",
+        "local",
+        "cloud"
+      ],
+      "title": "Profile",
+      "type": "string"
+    },
+    "ProviderOverrides": {
+      "description": "Explicit provider names; ``None`` lets hardware/profile selection decide.",
+      "properties": {
+        "diarization": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diarization"
+        },
+        "separation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Separation"
+        },
+        "stt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stt"
+        },
+        "translation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Translation"
+        },
+        "tts": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tts"
+        }
+      },
+      "title": "ProviderOverrides",
+      "type": "object"
+    },
+    "SubtitleFormat": {
+      "enum": [
+        "srt",
+        "vtt"
+      ],
+      "title": "SubtitleFormat",
+      "type": "string"
+    }
+  },
+  "description": "What the user wants done to one media file.",
+  "properties": {
+    "auto_confirm": {
+      "default": false,
+      "title": "Auto Confirm",
+      "type": "boolean"
+    },
+    "clone_voice": {
+      "default": false,
+      "title": "Clone Voice",
+      "type": "boolean"
+    },
+    "consent_acknowledged": {
+      "default": false,
+      "title": "Consent Acknowledged",
+      "type": "boolean"
+    },
+    "content_rating": {
+      "$ref": "#/$defs/ContentRating",
+      "default": "general"
+    },
+    "embed_subtitles": {
+      "default": true,
+      "title": "Embed Subtitles",
+      "type": "boolean"
+    },
+    "input_path": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Input Path"
+    },
+    "keep_original_audio": {
+      "default": true,
+      "title": "Keep Original Audio",
+      "type": "boolean"
+    },
+    "max_cost_usd": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Cost Usd"
+    },
+    "media_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Media Id"
+    },
+    "outputs": {
+      "$ref": "#/$defs/OutputSelection"
+    },
+    "profile": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Profile"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "providers": {
+      "$ref": "#/$defs/ProviderOverrides",
+      "default": {
+        "diarization": null,
+        "separation": null,
+        "stt": null,
+        "translation": null,
+        "tts": null
+      }
+    },
+    "source_lang": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Lang"
+    },
+    "subtitle_formats": {
+      "default": [
+        "srt"
+      ],
+      "items": {
+        "$ref": "#/$defs/SubtitleFormat"
+      },
+      "title": "Subtitle Formats",
+      "type": "array"
+    },
+    "target_lang": {
+      "default": "en",
+      "title": "Target Lang",
+      "type": "string"
+    },
+    "voice": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Voice"
+    }
+  },
+  "required": [
+    "outputs"
+  ],
+  "title": "DubRequest",
+  "type": "object"
+}
