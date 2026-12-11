@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.5.0...scenshop-v0.6.0) (2026-12-11)
+
+
+### Features
+
+* **retention:** apply retention.days and add scenshop jobs purge ([#121](https://github.com/sabadia/scenshop/issues/121)) ([e62fb18](https://github.com/sabadia/scenshop/commit/e62fb18e3d7a4b4a9839138e27880e9057fd435232260cc79b440630208acab9)), closes [#115](https://github.com/sabadia/scenshop/issues/115)
+
+
+### Documentation
+
+* documentation site and API stability policy ([#126](https://github.com/sabadia/scenshop/issues/126)) ([551111f](https://github.com/sabadia/scenshop/commit/551111f8a0154ba7877f8e206721f7f904e1c7f07fff17f934f122de2989a610)), closes [#119](https://github.com/sabadia/scenshop/issues/119)
+
 ## [0.5.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.4.0...scenshop-v0.5.0) (2026-12-11)
 
 
