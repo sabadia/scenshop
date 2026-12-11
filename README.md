@@ -47,6 +47,29 @@ are in the job's `report.json` (never any text). Useful settings (environment, p
 `MADLAD_MODEL_DIR` (see `docs/adr/0007-translation-providers-and-content-policy.md`).
 Adult-rated jobs (`--adult`) only use local translators unless you opt a cloud provider in.
 
+## Dubbed audio
+```sh
+uv sync --extra local-stt --extra local-tts --extra separation   # add --extra diarization for speakers
+scenshop dub talk.mp4 --audio --to es --yes                      # dub track, mixed over the original background
+scenshop dub talk.mp4 --audio --subs --to es --yes               # dub track plus soft subtitles
+```
+The dub becomes the first (default) audio track, tagged with its language; the original audio is
+kept as a second track unless you pass `--replace-original`. Each line is fitted into its slot by shortening the
+translation, then a gentle speed-up (at most 18%), and a clip is never allowed to run into the
+next line. The mix is ducked under the new voice, normalised to -16 LUFS and re-encoded as AAC.
+
+- **Voices:** Kokoro runs locally (en, es, fr, hi, it, ja, pt, zh). Its model files (about 350 MB)
+  are downloaded once into the models directory and checked against pinned SHA-256 digests;
+  set `SCENSHOP_KOKORO_MODEL_DIR` to use files you already have. ElevenLabs is used when
+  `ELEVENLABS_API_KEY` is set and the job is not adult-rated.
+- **Background:** `audio-separator` (BS-Roformer) splits vocals from music and effects. The
+  weights download on first use; override the model with `SCENSHOP_SEPARATION_MODEL`.
+- **Speakers:** pyannote community-1 gives each speaker their own voice. The weights are gated:
+  accept the model conditions on Hugging Face and set `HF_TOKEN`. Override with
+  `SCENSHOP_DIARIZATION_MODEL`.
+- **Time stretching** uses ffmpeg's `rubberband` filter or the `rubberband` CLI when present and
+  `atempo` otherwise (`scenshop doctor` shows which).
+
 ## REST API
 
     scenshop serve                       # http://127.0.0.1:8765, docs at /docs
