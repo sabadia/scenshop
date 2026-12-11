@@ -76,3 +76,42 @@ def test_get_rejects_forged_ids_and_deleted_sources(settings: Settings, tmp_path
     file.unlink()
     with pytest.raises(ScenshopError):
         registry.get(record.id)
+
+
+def test_local_paths_can_be_confined_to_chosen_folders(settings: Settings, tmp_path: Path) -> None:
+    allowed = tmp_path / "videos"
+    allowed.mkdir()
+    inside = allowed / "ok.wav"
+    inside.write_bytes(b"1")
+    outside = tmp_path / "secret.wav"
+    outside.write_bytes(b"1")
+    link = allowed / "sneaky.wav"
+    link.symlink_to(outside)  # a link inside the folder that leads out of it
+    settings.api = settings.api.model_copy(
+        update={"allow_local_paths": True, "local_path_roots": [allowed]}
+    )
+    registry = MediaRegistry(settings)
+    assert registry.register_path(str(inside)).path == inside.resolve()
+    for forbidden in (outside, link, allowed / ".." / "secret.wav"):
+        with pytest.raises(ScenshopError) as exc:
+            registry.register_path(str(forbidden))
+        assert exc.value.code is ErrorCode.FORBIDDEN
+
+
+def test_new_data_folders_are_owner_only(tmp_path: Path) -> None:
+    import os
+    import stat
+
+    if os.name != "posix":
+        pytest.skip("POSIX permissions")
+    cfg = Settings(data_dir=tmp_path / "fresh")
+    cfg.ensure_dirs()
+    for folder in (cfg.data_dir, cfg.jobs_dir, cfg.media_dir):
+        assert stat.S_IMODE(folder.stat().st_mode) == 0o700, folder
+    existing = tmp_path / "mine"
+    existing.mkdir(mode=0o755)
+    existing.chmod(0o755)
+    Settings(data_dir=existing).ensure_dirs()
+    assert (
+        stat.S_IMODE(existing.stat().st_mode) == 0o755
+    )  # a folder we did not create is left alone

@@ -95,6 +95,10 @@ class MediaRegistry:
             msg = "registering local paths is disabled (set SCENSHOP_API__ALLOW_LOCAL_PATHS=true)"
             raise ScenshopError(msg, code=ErrorCode.FORBIDDEN)
         file = Path(path).expanduser().resolve()
+        roots = [r.expanduser().resolve() for r in self.settings.api.local_path_roots]
+        if roots and not any(file.is_relative_to(root) for root in roots):
+            msg = "that location is not allowed (see api.local_path_roots)"
+            raise ScenshopError(msg, code=ErrorCode.FORBIDDEN)
         if not file.is_file():
             msg = "no such file on the server"
             raise ScenshopError(msg, code=ErrorCode.MEDIA_NOT_FOUND)

@@ -13,6 +13,7 @@ from scenshop.config.settings import Settings, load_settings
 from scenshop.domain.errors import ErrorCode, ScenshopError
 from scenshop.interfaces.api.deps import require_api_key
 from scenshop.interfaces.api.errors import install_handlers
+from scenshop.interfaces.api.limits import BodyLimitMiddleware
 from scenshop.interfaces.api.routers import jobs, media, system
 from scenshop.interfaces.api.schemas import Problem
 from scenshop.observability.logging import setup as setup_logging
@@ -63,6 +64,9 @@ def create_app(settings: Settings | None = None, *, container: Container | None 
         description="Jobs run asynchronously; follow them with the SSE events endpoint.",
         lifespan=lifespan,
         generate_unique_id_function=_operation_id,
+    )
+    app.add_middleware(  # inside CORS, so even a 413 carries the CORS headers
+        BodyLimitMiddleware, upload_limit_bytes=settings.api.max_upload_mb * 1024 * 1024
     )
     if settings.api.cors_origins:
         app.add_middleware(
