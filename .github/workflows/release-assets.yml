@@ -37,8 +37,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      id-token: write
-      attestations: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,15 +69,49 @@ jobs:
           cp openapi.json dist/openapi.json
           (cd dist && sha256sum -- * > SHA256SUMS)
           cat dist/SHA256SUMS
-      - uses: actions/attest-build-provenance@v4
-        if: ${{ inputs.publish }}
-        with:
-          subject-path: dist/*
       - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
           if-no-files-found: error
+
+  # Separate from the build so a Sigstore outage never blocks the assets or PyPI; if it fails,
+  # re-run just this job.
+  attest:
+    name: Build provenance
+    needs: build
+    if: ${{ inputs.publish }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: actions/attest-build-provenance@v4
+        id: attest1
+        continue-on-error: true
+        with:
+          subject-path: dist/*
+      - name: Wait before retrying
+        if: ${{ steps.attest1.outcome == 'failure' }}
+        run: sleep 45
+      - uses: actions/attest-build-provenance@v4
+        id: attest2
+        if: ${{ steps.attest1.outcome == 'failure' }}
+        continue-on-error: true
+        with:
+          subject-path: dist/*
+      - name: Wait before the last attempt
+        if: ${{ steps.attest2.outcome == 'failure' }}
+        run: sleep 90
+      - uses: actions/attest-build-provenance@v4
+        if: ${{ steps.attest2.outcome == 'failure' }}
+        with:
+          subject-path: dist/*
 
   github-release:
     name: Attach to the GitHub Release

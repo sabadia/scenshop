@@ -1,0 +1,32 @@
+schema_version: 1
+id: 01a2648d-796e-72a9-977e-e27898969902
+status: draft
+created_at: '2026-12-11T10:02:02Z'
+updated_at: '2026-12-11T10:02:02Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Make the first real release run attach assets even when Sigstore is down
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: .github/workflows/bundles.yml
+  start_line: null
+  end_line: null
+- path: .github/workflows/docker-publish.yml
+  start_line: null
+  end_line: null
+- path: .github/workflows/release-assets.yml
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
