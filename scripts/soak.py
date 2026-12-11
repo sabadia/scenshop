@@ -14,7 +14,6 @@ import argparse
 import json
 import os
 import random
-import resource
 import sys
 import tempfile
 import threading
@@ -44,6 +43,10 @@ def open_fds() -> int:
 
 
 def rss_mb() -> float:
+    try:
+        import resource
+    except ImportError:  # Windows: no cheap peak-memory reading, so the memory check is skipped
+        return 0.0
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return peak / (1024 * 1024) if sys.platform == "darwin" else peak / 1024
 
