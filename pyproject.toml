@@ -132,6 +132,7 @@ ignore = ["S101"]  # asserts are fine in tests; production code uses explicit er
 "tests/**" = ["S", "T20", "PLR2004"]
 "src/scenshop/interfaces/cli/**" = ["T20"]
 "scripts/**" = ["T20", "S310"]  # stdlib-only CI helpers that print results
+"packaging/**" = ["T20"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["scenshop"]

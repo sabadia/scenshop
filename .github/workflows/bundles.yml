@@ -1,0 +1,94 @@
+name: Standalone bundles
+
+# PyInstaller onedir bundles of the CLI and API (no heavy ML packages; models download on first
+# use). Built for Linux, macOS (Apple silicon) and Windows. Before 1.0 a failing platform does not
+# block a release. Called by release-please.yml, by pull requests touching the packaging, and by
+# hand (workflow_dispatch builds without publishing unless `publish` is set).
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag such as scenshop-v0.6.0 (any label for a dry run)
+        type: string
+        default: scenshop-v0.0.0-dryrun
+      publish:
+        description: Attach to the release (leave off for a dry run)
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - packaging/**
+      - .github/workflows/bundles.yml
+      - pyproject.toml
+      - uv.lock
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-latest, exe: scenshop }
+          - { name: macos-arm64, os: macos-latest, exe: scenshop }
+          - { name: windows-x64, os: windows-latest, exe: scenshop.exe }
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.publish && inputs.tag || github.sha }}
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Build
+        shell: bash
+        run: packaging/build_bundle.sh dist-bundle
+      - name: Smoke test
+        shell: bash
+        run: python3 packaging/smoke.py "dist-bundle/scenshop/${{ matrix.exe }}"
+      - name: Zip
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || 'dev' }}
+        run: |
+          python3 - <<'PY'
+          import os, shutil
+          version = os.environ["TAG"].rsplit("-v", 1)[-1]
+          name = f"scenshop-{version}-${{ matrix.name }}"
+          shutil.make_archive(name, "zip", "dist-bundle", "scenshop")
+          print(name + ".zip")
+          PY
+          ls -la ./*.zip
+      - uses: actions/attest-build-provenance@v4
+        if: ${{ inputs.publish }}
+        with:
+          subject-path: scenshop-*.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundle-${{ matrix.name }}
+          path: scenshop-*.zip
+          if-no-files-found: error
+      - name: Attach to the GitHub Release
+        if: ${{ inputs.publish }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" scenshop-*.zip --clobber
