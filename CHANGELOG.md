@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.2](https://github.com/sabadia/scenshop/compare/scenshop-v1.0.1...scenshop-v1.0.2) (2026-12-11)
+
+
+### Documentation
+
+* correct the CUDA provider note in the Docker guide ([#148](https://github.com/sabadia/scenshop/issues/148)) ([106bcf4](https://github.com/sabadia/scenshop/commit/106bcf43ec1ca1957537947941737499be930a7cf391c1033b30103b9c013afa))
+* master README and a complete documentation set ([#145](https://github.com/sabadia/scenshop/issues/145)) ([b07f6c0](https://github.com/sabadia/scenshop/commit/b07f6c0bf2f17b4223fc05dde294200ca6c942ef19992063b4c3cf7a3deb61fe))
+
 ## [1.0.1](https://github.com/sabadia/scenshop/compare/scenshop-v1.0.0...scenshop-v1.0.1) (2026-12-11)
 
 
