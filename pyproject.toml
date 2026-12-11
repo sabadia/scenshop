@@ -55,6 +55,7 @@ atempo = "scenshop.adapters.stretch.ffmpeg_stretch:atempo"
 kokoro = "scenshop.adapters.tts.kokoro:KokoroSynthesizer"
 elevenlabs-tts = "scenshop.adapters.tts.elevenlabs:ElevenLabsSynthesizer"
 audio-separator = "scenshop.adapters.separate.audio_separator:AudioSeparatorSeparator"
+pyannote = "scenshop.adapters.diarize.pyannote:PyannoteDiarizer"
 
 [project.optional-dependencies]
 local-stt = [
@@ -74,6 +75,9 @@ local-tts = [
 separation = [
     "audio-separator[cpu]>=0.40",
     "audioread>=3.0",  # imported by audio-separator but not declared by it
+]
+diarization = [
+    "pyannote-audio>=4.0",
 ]
 
 [dependency-groups]
