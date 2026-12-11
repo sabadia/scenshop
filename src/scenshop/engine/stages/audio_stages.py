@@ -22,6 +22,7 @@ from scenshop.engine.context import StageContext
 from scenshop.engine.fitting import FitDeps, fit_unit
 from scenshop.engine.stage import PipelineStage
 from scenshop.engine.stages.text_stages import make_artifact, output_stem
+from scenshop.ports.translate import UsageReporting
 
 DEFAULT_BLEED_DB = -18.0
 
@@ -79,6 +80,17 @@ class SynthesizeStage(PipelineStage):
                 )
             )
             ctx.progress((i + 1) / len(todo))
+        if isinstance(synth, UsageReporting):  # metadata only: never any text
+            usage = synth.usage()
+            if usage:
+                costs = [u.cost_usd for u in usage]
+                ctx.notes["synthesis"] = {
+                    "provider": synth.name,
+                    "clips": len(clips),
+                    "characters": sum(u.characters for u in usage),
+                    "cost_usd": None if None in costs else round(sum(c or 0.0 for c in costs), 6),
+                    "cost_is_estimate": True,
+                }
         return SynthesizeOutput(clips=clips, voices=voices, files=[c.path for c in clips])
 
 

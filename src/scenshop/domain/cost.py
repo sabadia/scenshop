@@ -13,4 +13,5 @@ class ProviderUsage(BaseModel):
     requests: NonNegInt = 0
     input_tokens: NonNegInt = 0
     output_tokens: NonNegInt = 0
+    characters: NonNegInt = 0  # billed characters (speech synthesis)
     cost_usd: Annotated[float, Field(ge=0.0)] | None = None  # None: price unknown
