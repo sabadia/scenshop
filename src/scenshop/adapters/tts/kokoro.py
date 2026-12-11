@@ -20,6 +20,8 @@ from scenshop.domain.dubbing import SynthClip
 from scenshop.domain.errors import ErrorCode, ProviderError
 from scenshop.domain.hardware import HardwareProfile
 from scenshop.domain.language import LanguageCode
+from scenshop.domain.models import ModelInfo
+from scenshop.ports.speech import ProgressFn
 
 RELEASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
 # name -> (size in bytes, sha256). The upstream release publishes no digests; these were computed
@@ -114,9 +116,46 @@ class KokoroSynthesizer:
     name = "kokoro"
 
     def __init__(self, *, settings: Settings, hardware: HardwareProfile) -> None:
+        self._managed = settings.kokoro_model_dir is None
         self._dir = settings.kokoro_model_dir or settings.models_dir / "kokoro"
         self._engine: Any = None
         self._voices: list[str] = []
+
+    # ---- model manager (ModelManaged) ----
+    def models(self) -> list[ModelInfo]:
+        out = []
+        for name, (size, _digest) in FILES.items():
+            path = self._dir / name
+            out.append(
+                ModelInfo(
+                    provider=self.name,
+                    name=name,
+                    path=path,
+                    installed=path.is_file(),
+                    size_bytes=path.stat().st_size if path.is_file() else size,
+                    managed=self._managed,
+                    license="Apache-2.0",
+                )
+            )
+        return out
+
+    def pull(self, progress: ProgressFn) -> list[ModelInfo]:
+        progress(0.0, "downloading Kokoro model files")
+        ensure_model_files(self._dir)
+        progress(1.0, None)
+        return self.models()
+
+    def remove(self) -> int:
+        if not self._managed:
+            msg = "the Kokoro files come from SCENSHOP_KOKORO_MODEL_DIR; delete them yourself"
+            raise ProviderError(msg, code=ErrorCode.INVALID_REQUEST)
+        freed = 0
+        self._engine = None
+        for info in self.models():
+            if info.installed:
+                freed += info.size_bytes
+                info.path.unlink()
+        return freed
 
     def _load(self) -> Any:
         if self._engine is None:

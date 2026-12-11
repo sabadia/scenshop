@@ -1,5 +1,6 @@
 """faster-whisper (CTranslate2) adapter: CPU int8 and NVIDIA CUDA float16."""
 
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from scenshop.config.settings import Settings
 from scenshop.domain.errors import ErrorCode, ProviderError
 from scenshop.domain.hardware import Accelerator, HardwareProfile
 from scenshop.domain.language import LanguageCode, LanguageDetection, language_from_name
+from scenshop.domain.models import ModelInfo
 from scenshop.domain.transcript import Transcript
 from scenshop.ports.speech import ProgressFn
 from scenshop.speech.windows import load_pcm16
@@ -50,6 +52,56 @@ class FasterWhisperStt:
         self._root = str(settings.models_dir / "whisper")
         self._loader = loader or _load_model
         self._model: Any = None
+
+    # ---- model manager (ModelManaged) ----
+    def _cached(self) -> Path | None:
+        """Directory of the snapshot in the cache, or ``None`` when not downloaded."""
+        module = import_optional("faster_whisper.utils", "uv sync --extra local-stt")
+        try:
+            return Path(
+                module.download_model(self._model_name, local_files_only=True, cache_dir=self._root)
+            )
+        except Exception:  # not cached (the library raises several types), or an invalid name
+            return None
+
+    def models(self) -> list[ModelInfo]:
+        found = self._cached()
+        root = Path(self._root)
+        size = sum(f.stat().st_size for f in found.rglob("*") if f.is_file()) if found else 0
+        return [
+            ModelInfo(
+                provider=self.name,
+                name=self._model_name,
+                path=found or root,
+                installed=found is not None,
+                size_bytes=size,
+                license="MIT",
+            )
+        ]
+
+    def pull(self, progress: ProgressFn) -> list[ModelInfo]:
+        module = import_optional("faster_whisper.utils", "uv sync --extra local-stt")
+        progress(0.0, f"downloading Whisper '{self._model_name}'")
+        try:
+            module.download_model(self._model_name, cache_dir=self._root)
+        except Exception as exc:  # network, disk, or an invalid size name; keep text out
+            msg = f"could not download Whisper '{self._model_name}' ({type(exc).__name__})"
+            raise ProviderError(msg, code=ErrorCode.PROVIDER_UNAVAILABLE, retryable=True) from exc
+        progress(1.0, None)
+        return self.models()
+
+    def remove(self) -> int:
+        found = self._cached()
+        if found is None:
+            return 0
+        repo = found.parents[1]  # <cache>/models--org--name/snapshots/<rev>
+        if not repo.name.startswith("models--") or Path(self._root) not in repo.parents:
+            msg = "unexpected Whisper cache layout; refusing to delete"
+            raise ProviderError(msg, code=ErrorCode.INVALID_REQUEST)
+        size = sum(f.stat().st_size for f in repo.rglob("*") if f.is_file())
+        self._model = None
+        shutil.rmtree(repo)
+        return size
 
     def _get(self) -> Any:
         if self._model is None:
