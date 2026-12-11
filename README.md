@@ -64,6 +64,9 @@ next line. The mix is ducked under the new voice, normalised to -16 LUFS and re-
   `ELEVENLABS_API_KEY` is set and the job is not adult-rated.
 - **Background:** `audio-separator` (BS-Roformer) splits vocals from music and effects. The
   weights download on first use; override the model with `SCENSHOP_SEPARATION_MODEL`.
+- **Speed:** separation is the slow part on CPU-only machines (minutes for a short clip). Pass
+  `--no-separation` to skip it (the dub is then mixed without the original music and effects), or
+  `--no-diarization` to use one voice for everyone.
 - **Speakers:** pyannote community-1 gives each speaker their own voice. The weights are gated:
   accept the model conditions on Hugging Face and set `HF_TOKEN`. Override with
   `SCENSHOP_DIARIZATION_MODEL`.

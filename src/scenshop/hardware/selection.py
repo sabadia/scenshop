@@ -173,6 +173,9 @@ def _override_for(kind: ProviderKind, overrides: ProviderOverrides) -> str | Non
     }[kind]
 
 
+SKIP = "none"  # provider override value that turns an optional stage off
+
+
 def resolve(
     ctx: Context,
     outputs: OutputSelection,
@@ -186,6 +189,12 @@ def resolve(
         usable, rejected = rank(kind, ctx)
         res.rejected[kind] = rejected
         forced = _override_for(kind, overrides) or _override_for(kind, ctx.settings.providers)
+        if forced == SKIP:
+            if kind in required:
+                res.problems.append(f"the {kind.value} provider is required and cannot be disabled")
+            else:
+                res.choices[kind] = None  # explicitly turned off, not merely unavailable
+            continue
         if forced:
             res.choices[kind], problem = _forced_choice(kind, forced, ctx)
             if problem:

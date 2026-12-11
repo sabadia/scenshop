@@ -291,3 +291,25 @@ def test_ensure_cloning_allowed() -> None:
             )
         )
     assert adult.value.code == ErrorCode.CLONING_NOT_ALLOWED
+
+
+def test_optional_stages_can_be_switched_off_with_none() -> None:
+    res = resolve(ctx(CPU), BOTH, ProviderOverrides(separation="none", diarization="none"))
+    assert chosen(res, ProviderKind.SEPARATION) is None
+    assert chosen(res, ProviderKind.DIARIZATION) is None
+    assert not res.problems  # turned off on purpose is not a problem
+    assert chosen(res, ProviderKind.TTS) is not None  # the rest is untouched
+    default = resolve(ctx(CPU), BOTH)
+    assert chosen(default, ProviderKind.SEPARATION) == "audio-separator"
+
+
+def test_a_required_stage_cannot_be_switched_off() -> None:
+    res = resolve(ctx(CPU), BOTH, ProviderOverrides(tts="none"))
+    assert any("tts provider is required" in p for p in res.problems)
+    with pytest.raises(ScenshopError):
+        require_resolution(res)
+
+
+def test_none_also_works_from_settings() -> None:
+    res = resolve(ctx(CPU, providers=ProviderOverrides(separation="none")), BOTH)
+    assert chosen(res, ProviderKind.SEPARATION) is None

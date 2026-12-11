@@ -22,6 +22,7 @@ from scenshop.domain.jobs import (
     SubtitleFormat,
 )
 from scenshop.domain.language import LanguageDetection, normalize_language
+from scenshop.hardware.selection import SKIP
 from scenshop.interfaces.cli.errors import guarded
 from scenshop.interfaces.cli.progress import Ask, follow, raise_for_job
 from scenshop.interfaces.cli.state import get_state
@@ -128,6 +129,17 @@ def dub(
     translator: Annotated[str | None, typer.Option(help="Translation provider.")] = None,
     tts: Annotated[str | None, typer.Option(help="Speech synthesis provider.")] = None,
     voice: Annotated[str | None, typer.Option(help="Use this voice for every speaker.")] = None,
+    separation: Annotated[
+        bool,
+        typer.Option(
+            "--separation/--no-separation",
+            help="Keep the original music and effects under the dub (slow on CPU-only machines).",
+        ),
+    ] = True,
+    diarization: Annotated[
+        bool,
+        typer.Option("--diarization/--no-diarization", help="Give each speaker their own voice."),
+    ] = True,
     max_cost: Annotated[
         float | None,
         typer.Option("--max-cost", help="Abort if the estimated cost exceeds this many USD."),
@@ -156,7 +168,13 @@ def dub(
         glossary=_parse_glossary(glossary),
         content_rating=ContentRating.ADULT if adult else state.settings.content.default_rating,
         profile=profile,
-        providers=ProviderOverrides(stt=stt, translation=translator, tts=tts),
+        providers=ProviderOverrides(
+            stt=stt,
+            translation=translator,
+            tts=tts,
+            separation=None if separation else SKIP,
+            diarization=None if diarization else SKIP,
+        ),
         voice=voice,
         max_cost_usd=max_cost,
     )
