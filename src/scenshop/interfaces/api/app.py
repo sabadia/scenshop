@@ -19,7 +19,7 @@ from scenshop.interfaces.api.errors import install_handlers
 from scenshop.interfaces.api.limits import BodyLimitMiddleware
 from scenshop.interfaces.api.routers import jobs, media, system
 from scenshop.interfaces.api.schemas import Problem
-from scenshop.observability.logging import instrument_fastapi
+from scenshop.observability.asgi import RequestSpans
 from scenshop.observability.logging import setup as setup_logging
 from scenshop.services.container import Container
 from scenshop.services.media_registry import MediaRegistry
@@ -86,6 +86,15 @@ def create_app(settings: Settings | None = None, *, container: Container | None 
         description="Jobs run asynchronously; follow them with the SSE events endpoint.",
         lifespan=lifespan,
         generate_unique_id_function=_operation_id,
+        # FastAPI's built-in OpenTelemetry would pick up the Logfire provider and record raw
+        # exception messages and full URLs. RequestSpans is the only request telemetry (ADR 0005).
+        telemetry={
+            "tracing": False,
+            "metrics": False,
+            "logs": False,
+            "operation_spans": False,
+            "auto_configure": False,
+        },
     )
     app.add_middleware(  # inside CORS, so even a 413 carries the CORS headers
         BodyLimitMiddleware, upload_limit_bytes=settings.api.max_upload_mb * 1024 * 1024
@@ -98,6 +107,7 @@ def create_app(settings: Settings | None = None, *, container: Container | None 
             allow_headers=["*"],
             expose_headers=["Location", "Content-Range"],
         )
+    app.add_middleware(RequestSpans)  # outermost: also times rejected and oversized requests
     install_handlers(app)
 
     problem_responses: dict[int | str, dict[str, Any]] = {
@@ -112,5 +122,4 @@ def create_app(settings: Settings | None = None, *, container: Container | None 
     secured.include_router(jobs.router)
     v1.include_router(secured)
     app.include_router(v1)
-    instrument_fastapi(app, settings)
     return app

@@ -107,17 +107,69 @@ def test_log_records_sent_to_logfire_lose_their_exception_details(capfire: Captu
     assert SECRET not in text
 
 
-def test_request_spans_keep_which_field_was_invalid_but_not_what_was_sent() -> None:
-    attributes = {
-        "values": {"body": {"text": SECRET}},
-        "errors": [
-            {"loc": ("body", "edits", 0, "text"), "type": "string_too_long", "input": SECRET}
-        ],
-    }
-    mapped = obs._safe_request_attributes(object(), attributes)
-    assert SECRET not in json.dumps(mapped)
-    assert mapped["errors"] == [{"loc": ["body", "edits", "0", "text"], "type": "string_too_long"}]
-    assert obs._safe_request_attributes(object(), {"values": {"x": SECRET}, "errors": []}) == {}
+def _app() -> Any:
+    from fastapi import FastAPI
+    from pydantic import BaseModel
+
+    from scenshop.observability.asgi import RequestSpans
+
+    class Body(BaseModel):
+        text: str
+
+    app = FastAPI(
+        telemetry={"tracing": False, "metrics": False, "logs": False, "operation_spans": False}
+    )
+
+    @app.post("/v1/jobs/{job_id}/transcript")
+    def edit(job_id: str, body: Body) -> dict[str, str]:
+        if body.text == "boom":
+            msg = f"provider said {SECRET}"
+            raise RuntimeError(msg)
+        return {"ok": job_id}
+
+    @app.get("/v1/jobs/{job_id}/events")
+    def events(job_id: str) -> dict[str, str]:
+        return {"stream": job_id}
+
+    app.add_middleware(RequestSpans)
+    return app
+
+
+def test_a_request_span_has_the_route_template_and_status_but_no_content(
+    capfire: CaptureLogfire,
+) -> None:
+    from fastapi.testclient import TestClient
+
+    client = TestClient(_app())
+    assert client.post("/v1/jobs/abc123/transcript", json={"text": SECRET}).status_code == 200
+
+    span = next(s for s in _spans(capfire) if s["name"] == "http {method}")
+    assert span["attributes"]["http.route"] == "/v1/jobs/{job_id}/transcript"
+    assert span["attributes"]["http.status_code"] == 200
+    assert span["attributes"]["method"] == "POST"
+    assert SECRET not in _everything(capfire)
+    assert "abc123" not in json.dumps(span["attributes"])  # no ids in the path either
+
+
+def test_a_crashing_request_is_recorded_sanitized_and_the_server_error_still_happens(
+    capfire: CaptureLogfire,
+) -> None:
+    from fastapi.testclient import TestClient
+
+    client = TestClient(_app(), raise_server_exceptions=False)
+    assert client.post("/v1/jobs/j/transcript", json={"text": "boom"}).status_code == 500
+
+    span = next(s for s in _spans(capfire) if s["name"] == "http {method}")
+    assert span["attributes"]["http.status_code"] == 500
+    assert _exception_event(span)["exception.type"].endswith("SanitizedError")
+    assert SECRET not in _everything(capfire)
+
+
+def test_event_streams_get_no_request_span(capfire: CaptureLogfire) -> None:
+    from fastapi.testclient import TestClient
+
+    TestClient(_app()).get("/v1/jobs/j/events")
+    assert not [s for s in _spans(capfire) if s["name"] == "http {method}"]
 
 
 def test_job_metrics_can_be_recorded_for_every_outcome() -> None:

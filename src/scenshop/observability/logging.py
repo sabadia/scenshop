@@ -43,6 +43,7 @@ _STANDARD_ATTRS = set(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | 
     "taskName",
 }
 _state: dict[str, Any] = {}
+_instrumented: set[str] = set()  # library instrumentation is process-global: do it once
 
 
 class JsonFormatter(logging.Formatter):
@@ -160,41 +161,17 @@ def setup(
 
 def _instrument_clients(interface: Interface) -> None:
     """Outgoing HTTP calls as spans (URL, status, timing; never bodies or headers)."""
-    with contextlib.suppress(Exception):
-        logfire.instrument_httpx(capture_headers=False)
-        # the spans replace httpx's own "HTTP Request: ..." log lines
-        logging.getLogger("httpx").setLevel(logging.WARNING)
-    if interface == "api":  # one long-lived process: CPU, memory and thread metrics are useful
+    if "httpx" not in _instrumented:
+        _instrumented.add("httpx")
+        with contextlib.suppress(Exception):
+            logfire.instrument_httpx(capture_headers=False)
+    # the spans replace httpx's own "HTTP Request: ..." log lines
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    if interface == "api" and "system" not in _instrumented:
+        # one long-lived process: CPU, memory and thread metrics are useful
+        _instrumented.add("system")
         with contextlib.suppress(Exception):
             logfire.instrument_system_metrics()
-
-
-def _safe_request_attributes(_request: Any, attributes: dict[str, Any]) -> dict[str, Any]:
-    """Request spans keep which fields failed validation and why, never the values sent."""
-    errors = attributes.get("errors") or []
-    if not errors:
-        return {}
-    return {
-        "errors": [
-            {"loc": list(map(str, e.get("loc", ()))), "type": str(e.get("type", ""))}
-            for e in errors
-            if isinstance(e, dict)
-        ]
-    }
-
-
-def instrument_fastapi(app: Any, settings: Settings) -> None:
-    """Request spans for the API: route, status and timing, no headers, bodies or arguments."""
-    if not settings.logging.logfire_enabled:
-        return
-    with contextlib.suppress(Exception):
-        logfire.instrument_fastapi(
-            app,
-            capture_headers=False,
-            record_send_receive=False,
-            request_attributes_mapper=_safe_request_attributes,
-            excluded_urls=r".*/events$",  # long-lived SSE streams would be one endless span
-        )
 
 
 def reset() -> None:

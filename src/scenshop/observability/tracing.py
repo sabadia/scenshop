@@ -69,7 +69,7 @@ def span(name: str, **attributes: Any) -> Generator[logfire.LogfireSpan]:
             current.set_attribute("outcome", "cancelled")
             failure = exc
         except BaseException as exc:
-            current.record_exception(sanitize(exc))
+            current.record_exception(sanitize(exc), escaped=True)
             current.set_level("error")
             failure = exc
     if failure is not None:
