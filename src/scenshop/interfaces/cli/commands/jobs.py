@@ -1,5 +1,6 @@
 """``scenshop jobs ...``: list, inspect, cancel and resume jobs."""
 
+from datetime import timedelta
 from pathlib import Path
 from typing import Annotated
 from uuid import UUID
@@ -17,6 +18,8 @@ from scenshop.interfaces.cli.errors import guarded
 from scenshop.interfaces.cli.progress import follow, raise_for_job
 from scenshop.interfaces.cli.state import get_state
 from scenshop.services.job_manager import JobManager
+from scenshop.services.media_registry import MediaRegistry
+from scenshop.services.retention import parse_age, purge
 
 jobs_app = typer.Typer(help="Inspect and control dubbing jobs.", no_args_is_help=True)
 
@@ -190,3 +193,62 @@ def rerender(
     raise_for_job(final)
     request_input = final.request.input_path
     deliver(final, output or (request_input.parent if request_input else Path.cwd()), console)
+
+
+@jobs_app.command("purge")
+@guarded
+def purge_command(
+    ctx: typer.Context,
+    older_than: Annotated[
+        str | None,
+        typer.Option(
+            help="Only jobs idle for this long, like 12h, 7d or 2w. Default: retention.days."
+        ),
+    ] = None,
+    everything: Annotated[
+        bool, typer.Option("--all", help="Remove every finished job and unused upload.")
+    ] = False,
+    dry_run: Annotated[bool, typer.Option(help="Only show what would be removed.")] = False,
+    yes: Annotated[bool, typer.Option("--yes", "-y", help="Do not ask first.")] = False,
+) -> None:
+    """Delete finished jobs (files, transcripts, outputs) and uploads nothing refers to."""
+    state = get_state(ctx)
+    manager = _manager(ctx)
+    registry = MediaRegistry(state.settings)
+    console = Console()
+    if everything and older_than:
+        raise typer.BadParameter("use either --all or --older-than", param_hint="--all")
+    if everything:
+        age = None
+    elif older_than:
+        age = parse_age(older_than)
+    elif state.settings.retention.days is not None:
+        age = timedelta(days=state.settings.retention.days)
+    else:
+        raise typer.BadParameter(
+            "retention is off; say how old with --older-than or use --all",
+            param_hint="--older-than",
+        )
+    preview = purge(manager, registry, older_than=age, dry_run=True)
+    summary = f"{preview.jobs} job(s), {preview.media} upload(s), {_size(preview.bytes_freed)}"
+    if preview.nothing:
+        console.print("nothing to remove")
+        return
+    if dry_run:
+        console.print(f"would remove {summary}")
+        return
+    if not yes and not typer.confirm(f"Remove {summary}?"):
+        raise typer.Exit(1)
+    done = purge(manager, registry, older_than=age)
+    console.print(
+        f"removed {done.jobs} job(s), {done.media} upload(s), freed {_size(done.bytes_freed)}"
+    )
+
+
+def _size(num: int) -> str:
+    value = float(num)
+    for unit in ("B", "KB", "MB", "GB"):
+        if value < 1024 or unit == "GB":
+            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
+        value /= 1024
+    return f"{num} B"  # pragma: no cover

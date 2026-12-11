@@ -1,9 +1,12 @@
 """FastAPI application factory."""
 
+import asyncio
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
+from anyio import to_thread
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
@@ -19,6 +22,9 @@ from scenshop.interfaces.api.schemas import Problem
 from scenshop.observability.logging import setup as setup_logging
 from scenshop.services.container import Container
 from scenshop.services.media_registry import MediaRegistry
+from scenshop.services.retention import sweep_expired
+
+log = logging.getLogger(__name__)
 
 
 def enforce_bind_policy(settings: Settings) -> None:
@@ -30,6 +36,19 @@ def enforce_bind_policy(settings: Settings) -> None:
             "(or pass --api-key), or bind to 127.0.0.1"
         )
         raise ScenshopError(msg, code=ErrorCode.INVALID_REQUEST)
+
+
+SWEEP_EVERY_S = 3600.0
+
+
+async def _sweep_forever(box: Container, registry: MediaRegistry) -> None:
+    """Apply the retention policy now and then; a failed sweep never takes the server down."""
+    while True:
+        try:
+            await to_thread.run_sync(sweep_expired, box.job_manager, registry)
+        except Exception as exc:
+            log.warning("retention sweep failed (%s)", type(exc).__name__)
+        await asyncio.sleep(SWEEP_EVERY_S)
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -49,9 +68,11 @@ def create_app(settings: Settings | None = None, *, container: Container | None 
         app.state.container = box
         app.state.media_registry = MediaRegistry(settings)
         box.job_manager.start(recover="all")
+        sweeper = asyncio.create_task(_sweep_forever(box, app.state.media_registry))
         try:
             yield
         finally:
+            sweeper.cancel()
             if owned:
                 box.close()
             else:

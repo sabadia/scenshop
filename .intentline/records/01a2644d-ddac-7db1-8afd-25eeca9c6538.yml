@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a2644d-ddac-7db1-8afd-25eeca9c6538
+status: draft
+created_at: '2026-12-11T08:52:34Z'
+updated_at: '2026-12-11T08:52:34Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: ADR 0005 and 0006 promise retention and purge, but the retention setting existed and nothing used it. Make it real so job data does not linger
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: README.md
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/api/app.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/commands/dub.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/commands/jobs.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/services/media_registry.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/services/retention.py
+  start_line: null
+  end_line: null
+- path: tests/cli/test_dub.py
+  start_line: null
+  end_line: null
+- path: tests/services/test_retention.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
