@@ -5,8 +5,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: "23 4 * * 1"  # weekly full-matrix run
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -35,14 +33,13 @@ jobs:
       - run: uv run lint-imports
 
   test:
-    # Pull requests run the cheap Linux matrix; macOS (10x) and Windows (2x) billing
-    # multipliers make the full matrix run only on main, weekly and on demand (test-extended).
+    # The repository is public, so the full OS matrix is free on every pull request.
     name: Test (${{ matrix.os }}, py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.12", "3.13"]
     steps:
       - uses: actions/checkout@v7
@@ -50,31 +47,9 @@ jobs:
         with:
           enable-cache: true
           python-version: ${{ matrix.python }}
-      - name: Install ffmpeg
+      - name: Install ffmpeg (Linux)
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg rubberband-cli
-      - run: uv sync --all-groups
-      - name: Tests with coverage
-        run: uv run pytest -m "not e2e" --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=85
-      - uses: actions/upload-artifact@v7
-        if: matrix.python == '3.13'
-        with:
-          name: coverage-xml
-          path: coverage.xml
-
-  test-extended:
-    name: Test (${{ matrix.os }}, py3.13)
-    if: github.event_name != 'pull_request'
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          enable-cache: true
-          python-version: "3.13"
       - name: Install ffmpeg (macOS)
         if: runner.os == 'macOS'
         run: brew install ffmpeg
@@ -82,7 +57,13 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install ffmpeg -y --no-progress
       - run: uv sync --all-groups
-      - run: uv run pytest -m "not e2e" --cov --cov-fail-under=85
+      - name: Tests with coverage
+        run: uv run pytest -m "not e2e" --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=85
+      - uses: actions/upload-artifact@v7
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        with:
+          name: coverage-xml
+          path: coverage.xml
 
   build:
     name: Build distribution
@@ -139,7 +120,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: always()
-    needs: [quality, test, test-extended, build, pr-title, intentline, secrets-scan]
+    needs: [quality, test, build, pr-title, intentline, secrets-scan]
     runs-on: ubuntu-latest
     steps:
       - name: Require all jobs to pass or be skipped
