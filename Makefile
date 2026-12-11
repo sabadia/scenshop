@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt type arch test test-int cov check build serve openapi dart-client bench
+.PHONY: setup lint fmt type arch test test-int cov check build serve docs-ref docs docs-serve openapi dart-client bench
 
 setup:
 	uv sync --all-groups
@@ -35,6 +35,15 @@ build:
 
 serve:
 	uv run scenshop serve
+
+docs-ref:
+	uv run python scripts/gen_docs_reference.py
+
+docs: docs-ref
+	uv run --group docs zensical build --strict --clean
+
+docs-serve: docs-ref
+	uv run --group docs zensical serve
 
 openapi:
 	uv run python -m scenshop.interfaces.api.openapi > openapi.json

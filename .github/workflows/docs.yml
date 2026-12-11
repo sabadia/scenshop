@@ -8,18 +8,20 @@ on:
   pull_request:
     paths:
       - docs/**
-      - mkdocs.yml
+      - zensical.toml
       - openapi.json
       - scripts/gen_docs_reference.py
+      - pyproject.toml
       - src/scenshop/interfaces/cli/**
       - .github/workflows/docs.yml
   push:
     branches: [main]
     paths:
       - docs/**
-      - mkdocs.yml
+      - zensical.toml
       - openapi.json
       - scripts/gen_docs_reference.py
+      - pyproject.toml
       - src/scenshop/interfaces/cli/**
   workflow_dispatch:
 
@@ -41,8 +43,10 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked --group docs
+      - name: Generate the CLI and API reference pages
+        run: uv run --locked --group docs python scripts/gen_docs_reference.py
       - name: Build (strict)
-        run: uv run --locked --group docs properdocs build --strict -f mkdocs.yml -d site
+        run: uv run --locked --group docs zensical build --strict --clean
       - uses: actions/upload-pages-artifact@v5
         if: ${{ github.ref == 'refs/heads/main' }}
         with:
