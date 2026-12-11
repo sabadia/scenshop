@@ -87,6 +87,11 @@ next line. The mix is ducked under the new voice, normalised to -16 LUFS and re-
   repeated, only synthesis, fitting, mixing and muxing. The same is available over the API as
   `GET/PUT /v1/jobs/{id}/transcript` and `POST /v1/jobs/{id}/rerender` (the job must be finished;
   an edited line the provider had refused becomes dubbable). A cloned-voice job clones again.
+- **Retention:** finished jobs (files, transcripts and outputs) and the uploads nothing refers to are
+  removed after `retention.days` (default 7; `SCENSHOP_RETENTION__DAYS`, or leave it unset to keep
+  everything). The API server checks hourly and `scenshop dub` checks before it starts. Run
+  `scenshop jobs purge [--older-than 7d | --all] [--dry-run] [--yes]` yourself at any time. Files
+  you registered from your own disk are never deleted and the cloning audit log is kept.
 - **Time stretching** uses ffmpeg's `rubberband` filter or the `rubberband` CLI when present and
   `atempo` otherwise (`scenshop doctor` shows which).
 

@@ -143,3 +143,40 @@ def test_transcript_edit_and_rerender_from_the_command_line(media: Path, tmp_pat
 def test_edit_rejects_malformed_entries(entry: str) -> None:
     result = runner.invoke(app, ["jobs", "edit", "deadbeef", entry])
     assert result.exit_code == 2
+
+
+def test_jobs_purge_all_with_preview_and_confirmation(media: Path, tmp_path: Path) -> None:
+    done = runner.invoke(app, ["dub", str(media), "--subs", "--yes", "-o", str(tmp_path / "a")])
+    assert done.exit_code == 0, done.output
+    assert len(json.loads(runner.invoke(app, ["jobs", "ls", "--json"]).stdout)) == 1
+
+    preview = runner.invoke(app, ["jobs", "purge", "--all", "--dry-run"])
+    assert preview.exit_code == 0
+    assert "would remove 1 job(s)" in preview.output
+    assert len(json.loads(runner.invoke(app, ["jobs", "ls", "--json"]).stdout)) == 1
+
+    declined = runner.invoke(app, ["jobs", "purge", "--all"], input="n\n")
+    assert declined.exit_code == 1
+    assert len(json.loads(runner.invoke(app, ["jobs", "ls", "--json"]).stdout)) == 1
+
+    removed = runner.invoke(app, ["jobs", "purge", "--all", "--yes"])
+    assert removed.exit_code == 0, removed.output
+    assert "removed 1 job(s)" in removed.output
+    assert json.loads(runner.invoke(app, ["jobs", "ls", "--json"]).stdout) == []
+    assert (
+        runner.invoke(app, ["jobs", "purge", "--all", "--yes"]).output.strip()
+        == "nothing to remove"
+    )
+    assert (tmp_path / "a" / "clip.en.srt").is_file()  # delivered files are the user's, not ours
+
+
+def test_jobs_purge_by_age_keeps_recent_jobs(media: Path, tmp_path: Path) -> None:
+    runner.invoke(app, ["dub", str(media), "--subs", "--yes", "-o", str(tmp_path / "a")])
+    result = runner.invoke(app, ["jobs", "purge", "--older-than", "7d", "--yes"])
+    assert result.output.strip() == "nothing to remove"
+    assert len(json.loads(runner.invoke(app, ["jobs", "ls", "--json"]).stdout)) == 1
+
+
+@pytest.mark.parametrize("args", [["--all", "--older-than", "1d"], ["--older-than", "soon"]])
+def test_jobs_purge_rejects_bad_options(args: list[str]) -> None:
+    assert runner.invoke(app, ["jobs", "purge", *args]).exit_code != 0

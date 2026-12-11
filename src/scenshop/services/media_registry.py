@@ -127,6 +127,18 @@ class MediaRegistry:
             raise self._missing()
         return record
 
+    def records(self) -> list[MediaRecord]:
+        """Every entry that is still valid, oldest first."""
+        found: list[MediaRecord] = []
+        for entry in self.root.iterdir():
+            if not _ID.match(entry.name):
+                continue
+            try:
+                found.append(self.get(entry.name))
+            except ScenshopError:
+                continue
+        return sorted(found, key=lambda r: r.created_at)
+
     def delete(self, media_id: str) -> None:
         """Remove an entry; uploaded bytes go with it, a registered original is never touched."""
         self.get(media_id)

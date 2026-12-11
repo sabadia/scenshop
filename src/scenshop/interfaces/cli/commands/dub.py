@@ -1,5 +1,6 @@
 """``scenshop dub``."""
 
+import contextlib
 import shutil
 import sys
 from pathlib import Path
@@ -26,6 +27,8 @@ from scenshop.hardware.selection import SKIP
 from scenshop.interfaces.cli.errors import guarded
 from scenshop.interfaces.cli.progress import Ask, follow, raise_for_job
 from scenshop.interfaces.cli.state import get_state
+from scenshop.services.media_registry import MediaRegistry
+from scenshop.services.retention import sweep_expired
 
 
 def _cost_summary(cost: CostEstimate) -> str:
@@ -206,6 +209,8 @@ def dub(
     )
     manager = state.container.job_manager
     manager.start(recover="stale")
+    with contextlib.suppress(Exception):  # housekeeping must never block a dub
+        sweep_expired(manager, MediaRegistry(state.settings))
     job = manager.submit(request)
     console.print(f"job [bold]{str(job.id)[:8]}[/bold] queued")
     final = follow(manager, job.id, console, _ask_language(console))
