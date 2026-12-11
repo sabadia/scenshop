@@ -211,7 +211,7 @@ class JobManager:
         self.get(job_id)
         last = after_seq
         while True:
-            batch = self.store.events_since(job_id, last)
+            batch = self._events_since(job_id, last)
             for event in batch:
                 last = event.seq
                 yield event
@@ -219,10 +219,15 @@ class JobManager:
                 continue
             job = self.get(job_id)
             settled = job.state.is_terminal or job.state is JobState.INTERRUPTED
-            if not follow or (settled and not self.store.events_since(job_id, last)):
+            if not follow or (settled and not self._events_since(job_id, last)):
                 return
             with self._cond:
                 self._cond.wait(poll_s)
+
+    def _events_since(self, job_id: UUID, seq: int) -> list[ProgressEvent]:
+        """Read under the manager lock so an event is never visible before its job update."""
+        with self._lock:
+            return self.store.events_since(job_id, seq)
 
     def wait(self, job_id: UUID, timeout: float | None = None) -> Job:
         deadline = None if timeout is None else time.monotonic() + timeout
@@ -296,25 +301,30 @@ class JobManager:
         with self._lock:
             self._running[job.id] = run
         self._record(StateChanged(job_id=job.id, state=JobState.PROBING))
-        proc.start()
-        while True:
-            try:
-                raw = events.get(timeout=0.25)
-            except queue.Empty:
-                if not proc.is_alive():
+        try:
+            proc.start()
+            while True:
+                try:
+                    raw = events.get(timeout=0.25)
+                except queue.Empty:
+                    if not proc.is_alive():
+                        break
+                    continue
+                self._record(_EVENT.validate_json(raw))
+            # drain anything flushed just before exit
+            while True:
+                try:
+                    self._record(_EVENT.validate_json(events.get_nowait()))
+                except queue.Empty:
                     break
-                continue
-            self._record(_EVENT.validate_json(raw))
-        # drain anything flushed just before exit
-        while True:
-            try:
-                self._record(_EVENT.validate_json(events.get_nowait()))
-            except queue.Empty:
-                break
-        proc.join(5)
-        self._finalize(job.id, run)
-        events.close()
-        control.close()
+            proc.join(5)
+            self._finalize(job.id, run)
+        finally:
+            for q in (events, control):
+                q.close()
+                q.cancel_join_thread()  # never block on a feeder whose reader has exited
+            if not proc.is_alive():
+                proc.close()
 
     def _hard_cancel(self, run: _Running) -> None:
         run.proc.join(self.cancel_grace_s)

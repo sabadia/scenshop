@@ -29,6 +29,24 @@ make check
 ```
 Requires Python 3.12+, [uv](https://docs.astral.sh/uv/) and `ffmpeg`.
 
+## Translated subtitles
+```sh
+uv sync --extra local-stt            # faster-whisper (or --extra mlx on Apple Silicon)
+export ANTHROPIC_API_KEY=...         # or GOOGLE_API_KEY / OPENAI_API_KEY, or run Ollama locally
+
+scenshop inspect talk.mp4 --detect                       # language + confidence
+scenshop dub talk.mp4 --subs --to en                     # confirm language, write .srt, embed a soft-sub track
+scenshop dub talk.mp4 --subs --to en --yes --subs-format srt,vtt --source-subs \
+    --glossary "Meister=Master" --max-cost 0.50
+```
+The first translator that is configured and permitted is used; lines it refuses go to the next
+permitted provider, and nothing is dropped or reworded. Per-job token counts and estimated cost
+are in the job's `report.json` (never any text). Useful settings (environment, prefix
+`SCENSHOP_`): `STT_MODEL`, `ANTHROPIC_MODEL`, `GOOGLE_MODEL`, `OPENAI_MODEL`,
+`OPENAI_BASE_URL` (any OpenAI-compatible gateway), `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, and
+`MADLAD_MODEL_DIR` (see `docs/adr/0007-translation-providers-and-content-policy.md`).
+Adult-rated jobs (`--adult`) only use local translators unless you opt a cloud provider in.
+
 ## Acceptable use
 Scenshop is a general-purpose media tool. You are responsible for the content
 you process. Use it only with media you have the right to process, and only
