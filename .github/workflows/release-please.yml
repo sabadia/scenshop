@@ -70,3 +70,15 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+
+  publish-bundles:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.releases_created == 'true' }}
+    uses: ./.github/workflows/bundles.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+      publish: true
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write

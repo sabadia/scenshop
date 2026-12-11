@@ -1,0 +1,44 @@
+schema_version: 1
+id: 01a26471-4473-7ed0-89c8-803054a57534
+status: draft
+created_at: '2026-12-11T09:31:14Z'
+updated_at: '2026-12-11T09:31:14Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: 'Offer a download-and-run build for people without Python: CLI and REST API in one folder, attached to each release with provenance'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: .github/workflows/bundles.yml
+  start_line: null
+  end_line: null
+- path: .github/workflows/release-please.yml
+  start_line: null
+  end_line: null
+- path: .gitignore
+  start_line: null
+  end_line: null
+- path: packaging/build_bundle.sh
+  start_line: null
+  end_line: null
+- path: packaging/launcher.py
+  start_line: null
+  end_line: null
+- path: packaging/smoke.py
+  start_line: null
+  end_line: null
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
