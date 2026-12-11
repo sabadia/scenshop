@@ -2,6 +2,8 @@
 # CUDA image: REST API + CLI with the local model stack (Whisper, Kokoro, separation, diarization).
 # Needs the NVIDIA Container Toolkit and a driver >= 580 (PyTorch 2.15 wheels bundle CUDA 13).
 # CTranslate2 (faster-whisper) loads CUDA 12 cuBLAS/cuDNN, which the base image provides.
+# ONNX Runtime (Kokoro, stem separation) is swapped for the GPU build below; it wants CUDA 13, which
+# the PyTorch wheels ship inside the venv and the adapters preload at run time (adapters/_optional.py).
 # Models are downloaded on first use into /data (or ahead of time: `scenshop models pull ...`).
 
 ARG CUDA_BASE=nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04
@@ -23,6 +25,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable $EXTRAS
+# the lock resolves the CPU-only onnxruntime; both wheels share one package directory, so replace it
+# with the GPU build of the same version (the version check below fails the build if it is not there)
+RUN --mount=type=cache,target=/root/.cache/uv \
+    ver=$(/app/.venv/bin/python -c "import importlib.metadata as m; print(m.version('onnxruntime'))") \
+    && uv pip uninstall --python /app/.venv/bin/python onnxruntime \
+    && uv pip install --python /app/.venv/bin/python "onnxruntime-gpu==${ver}" \
+    && /app/.venv/bin/python -c "import onnxruntime as o; assert 'CUDAExecutionProvider' in o.get_available_providers()"
 
 FROM ${CUDA_BASE} AS runtime
 RUN apt-get update \

@@ -1,0 +1,38 @@
+schema_version: 1
+id: 01a26523-5832-7797-a7d9-af3f33501623
+status: draft
+created_at: '2026-12-11T12:45:44Z'
+updated_at: '2026-12-11T12:45:44Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Make Kokoro and stem separation use the GPU in the CUDA image
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: Dockerfile.cuda
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/_optional.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/separate/audio_separator.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/tts/kokoro.py
+  start_line: null
+  end_line: null
+- path: tests/adapters/test_onnxruntime_prepare.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
