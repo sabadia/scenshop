@@ -8,11 +8,11 @@ from rich.progress import BarColumn, Progress, TaskID, TextColumn, TimeElapsedCo
 
 from scenshop.domain.errors import ErrorCode, ScenshopError
 from scenshop.domain.events import AwaitingConfirmation, JobFailed, StageProgress, StateChanged
-from scenshop.domain.jobs import Job, JobState
+from scenshop.domain.jobs import CostEstimate, Job, JobState
 from scenshop.domain.language import LanguageDetection
 from scenshop.services.job_manager import JobManager
 
-Ask = Callable[[LanguageDetection], str | None]
+Ask = Callable[[LanguageDetection, CostEstimate], str | None]
 """Return the confirmed language (``""`` = accept detection) or ``None`` to abort."""
 
 
@@ -40,7 +40,7 @@ def follow(manager: JobManager, job_id: UUID, console: Console, ask: Ask) -> Job
                 )
             elif isinstance(event, AwaitingConfirmation):
                 progress.stop()
-                answer = ask(event.detection)
+                answer = ask(event.detection, event.cost_estimate)
                 if answer is None:
                     manager.cancel(job_id)
                 else:

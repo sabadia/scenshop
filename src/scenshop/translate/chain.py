@@ -21,7 +21,7 @@ from scenshop.domain.errors import ErrorCode, ProviderError, ScenshopError
 from scenshop.domain.jobs import ContentRating
 from scenshop.domain.language import LanguageCode
 from scenshop.ports.speech import ProgressFn
-from scenshop.ports.translate import Translator
+from scenshop.ports.translate import CostEstimating, Translator
 from scenshop.translate.ledger import CostLedger
 
 log = logging.getLogger(__name__)
@@ -56,6 +56,13 @@ class ChainTranslator:
 
     def _note(self, key: str, value: Any) -> None:
         self.notes[key] = value
+
+    def estimate_usd(self, input_tokens: int, output_tokens: int) -> float | None:
+        """Price of the primary translator (fallbacks are only used when it fails)."""
+        primary = self._members[0].translator
+        if isinstance(primary, CostEstimating):
+            return primary.estimate_usd(input_tokens, output_tokens)
+        return 0.0 if self._members[0].local else None
 
     # ---- Translator ------------------------------------------------------------------------
     def translate(

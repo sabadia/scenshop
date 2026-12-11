@@ -2,7 +2,6 @@
 
 from scenshop.domain.errors import ErrorCode, ScenshopError
 from scenshop.domain.events import AwaitingConfirmation
-from scenshop.domain.jobs import CostEstimate
 from scenshop.domain.stage_outputs import (
     DetectOutput,
     DiarizeOutput,
@@ -13,6 +12,7 @@ from scenshop.domain.stage_outputs import (
     TranscribeOutput,
 )
 from scenshop.domain.stages import Stage
+from scenshop.engine.budget import enforce_estimate, preflight
 from scenshop.engine.context import StageContext
 from scenshop.engine.language import detect_language
 from scenshop.engine.segmentation import segment_transcript
@@ -29,7 +29,7 @@ class DetectLanguageStage(PipelineStage):
     def cache_key(self, ctx: StageContext) -> str:
         r = ctx.request
         stt = ctx.providers.stt.name if ctx.providers.stt else ""
-        return f"{stt}|{r.source_lang}|{r.auto_confirm}"
+        return f"{stt}|{r.source_lang}|{r.auto_confirm}|{r.max_cost_usd}"
 
     def run(self, ctx: StageContext) -> StageOutput:
         stt = ctx.providers.need(ctx.providers.stt, "speech-to-text")
@@ -48,12 +48,12 @@ class DetectLanguageStage(PipelineStage):
                 raise ScenshopError(msg, code=ErrorCode.LANGUAGE_NOT_DETECTED)
             source = detection.language
         else:
+            shown = preflight(ctx, detection.language)
             ctx.sink.emit(
-                AwaitingConfirmation(
-                    job_id=ctx.job_id, detection=detection, cost_estimate=CostEstimate()
-                )
+                AwaitingConfirmation(job_id=ctx.job_id, detection=detection, cost_estimate=shown)
             )
-            source = ctx.gate.confirm(detection, CostEstimate())
+            source = ctx.gate.confirm(detection, shown)
+        enforce_estimate(ctx, preflight(ctx, source))  # the final language, before any paid call
         if request.outputs.dub_audio and source == request.target_lang:
             msg = f"the audio is already in '{source}'; choose a different target language"
             raise ScenshopError(msg, code=ErrorCode.INVALID_REQUEST)

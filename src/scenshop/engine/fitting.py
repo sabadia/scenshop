@@ -58,7 +58,7 @@ def fit_unit(
         attempts += 1
 
     duration = current.duration_s
-    if duration <= unit.duration + EPSILON:
+    if duration <= unit.duration:
         return FitOutcome(current, _result(unit, FitStrategy.NONE, 1.0, current, attempts), text)
     if duration <= budget:
         strategy = FitStrategy.BORROW_GAP

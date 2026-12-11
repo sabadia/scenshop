@@ -17,6 +17,15 @@ class UsageReporting(Protocol):
     def usage(self) -> list[ProviderUsage]: ...
 
 
+@runtime_checkable
+class CostEstimating(Protocol):
+    """Optional: translators that can price a job before running it."""
+
+    def estimate_usd(self, input_tokens: int, output_tokens: int) -> float | None:
+        """Estimated cost, ``0.0`` for local models, ``None`` when the price is unknown."""
+        ...
+
+
 class Translator(Protocol):
     name: str
 

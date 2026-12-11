@@ -17,6 +17,7 @@ from scenshop.domain.jobs import ContentRating
 from scenshop.domain.language import LanguageCode
 from scenshop.ports.speech import ProgressFn
 from scenshop.translate.ledger import CostLedger
+from scenshop.translate.pricing import estimate_cost_usd
 from scenshop.translate.prompts import (
     CONTEXT_LINES,
     batch_prompt,
@@ -175,6 +176,14 @@ class LlmTranslatorBase:
         shorter = out.text.strip()
         unusable = out.refused or not shorter or looks_like_refusal(text, shorter)
         return None if unusable or len(shorter) >= len(text) else shorter
+
+    def estimate_usd(self, input_tokens: int, output_tokens: int) -> float | None:
+        return estimate_cost_usd(
+            provider_id=self._price_provider,
+            model=self._model_name,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+        )
 
     def _record(self, input_tokens: int, output_tokens: int) -> None:
         self._ledger.record(

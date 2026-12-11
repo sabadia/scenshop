@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a263af-4d40-7477-888c-a28c26ffd9da
+status: draft
+created_at: '2026-12-11T05:59:22Z'
+updated_at: '2026-12-11T05:59:22Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Tell people what a job will cost before any paid call, and make --max-cost a real limit across every paid provider instead of only the translator
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: src/scenshop/adapters/translate/base.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/providers.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/budget.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/estimate.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/fitting.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/stages/audio_stages.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/stages/speech_stages.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/commands/dub.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
