@@ -1,0 +1,44 @@
+{
+  "label": "m2-pro-cpu",
+  "date": "2026-12-11",
+  "version": "0.3.0",
+  "python": "3.13.12",
+  "stt_model": "small",
+  "hardware": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "cpu_count": 10,
+    "accelerators": [
+      "mps",
+      "cpu"
+    ]
+  },
+  "metrics": {
+    "drift_p95_s": 0.0,
+    "drift_max_s": 0.0,
+    "loudness_lufs": -16.0,
+    "background_chord_share": 0.9999657903672804,
+    "dub_roundtrip_wer": 0.0,
+    "source_wer": 0.0,
+    "units_kept_original": 0,
+    "wall_s": 65.39347308303695,
+    "rtf": 3.2696736541518474
+  },
+  "fit_strategies": {
+    "none": 1,
+    "borrow_gap": 2
+  },
+  "stage_seconds": {
+    "probe": 0.046,
+    "extract_audio": 0.109,
+    "detect_language": 22.457,
+    "separate": 36.691,
+    "transcribe": 1.912,
+    "segment": 0.0,
+    "translate": 0.0,
+    "synthesize": 1.866,
+    "fit": 0.0,
+    "mix": 1.972,
+    "mux": 0.332
+  }
+}

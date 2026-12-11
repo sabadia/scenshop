@@ -1,0 +1,56 @@
+name: Nightly benchmark
+
+# Runs the real models end to end on CPU and fails when a quality target regresses.
+# Models are cached between runs; the first run downloads about 600 MB.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  SCENSHOP_DATA_DIR: ${{ github.workspace }}/.scenshop-data
+
+jobs:
+  bench:
+    name: Dub benchmark (ubuntu, CPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Cache models
+        uses: actions/cache@v6
+        with:
+          path: .scenshop-data/models
+          key: models-${{ runner.os }}-${{ hashFiles('scripts/bench_dub.py', 'pyproject.toml') }}
+          restore-keys: models-${{ runner.os }}-
+      - run: uv sync --locked --extra separation --extra local-tts --extra local-stt
+      - name: Fetch Kokoro files
+        run: uv run --locked --extra local-tts scenshop models pull kokoro
+      - name: Benchmark
+        run: >
+          uv run --locked --extra separation --extra local-tts --extra local-stt
+          python scripts/bench_dub.py --out bench-results --label ci-ubuntu-cpu --stt-model small
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f bench-results/ci-ubuntu-cpu.md ]; then cat bench-results/ci-ubuntu-cpu.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: benchmark
+          path: bench-results/
+          if-no-files-found: ignore
