@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a262ef-b022-7424-83de-32823cfa8cf0
+status: draft
+created_at: '2026-12-11T02:30:05Z'
+updated_at: '2026-12-11T02:30:05Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Detect what the host can accelerate (ffmpeg encoders verified by trial encode, CUDA, Apple MPS/MLX) and provide an ffmpeg adapter for probe, extract, loudnorm and mux that copies video and adds dub and soft-sub tracks
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: src/scenshop/adapters/media/__init__.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/media/ffmpeg.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/language.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/mux.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/hardware/__init__.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/hardware/probe.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/ports/__init__.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/ports/media.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

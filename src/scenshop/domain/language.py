@@ -38,3 +38,22 @@ class LanguageDetection(BaseModel):
     alternatives: list[LanguageScore] = []
     speech_seconds: Annotated[float, Field(ge=0.0)] = 0.0
     provider: str | None = None
+
+
+_ISO639_2 = {
+    "ar": "ara", "bg": "bul", "bn": "ben", "ca": "cat", "cs": "ces", "da": "dan", "de": "deu",
+    "el": "ell", "en": "eng", "es": "spa", "et": "est", "fa": "fas", "fi": "fin", "fr": "fra",
+    "he": "heb", "hi": "hin", "hr": "hrv", "hu": "hun", "id": "ind", "it": "ita", "ja": "jpn",
+    "ko": "kor", "lt": "lit", "lv": "lav", "ms": "msa", "nl": "nld", "no": "nor", "pl": "pol",
+    "pt": "por", "ro": "ron", "ru": "rus", "sk": "slk", "sl": "slv", "sr": "srp", "sv": "swe",
+    "sw": "swa", "ta": "tam", "te": "tel", "th": "tha", "tr": "tur", "uk": "ukr", "ur": "urd",
+    "vi": "vie", "zh": "zho",
+}  # fmt: skip
+
+
+def to_iso639_2(code: str) -> str:
+    """Three-letter tag for container metadata (ffmpeg ``language=``); ``und`` if unknown."""
+    primary = normalize_language(code)
+    if len(primary) == 3:
+        return primary
+    return _ISO639_2.get(primary, "und")
