@@ -11,8 +11,10 @@ One core engine, two thin interfaces:
 - `scenshop serve` — a FastAPI REST API with Server-Sent Events progress,
   OpenAPI 3.1 schema and job cancellation (built for a future Flutter client)
 
-> **Status:** pre-alpha, under active development. See the
-> [roadmap](https://github.com/sabadia/scenshop/milestones) and `docs/adr/`.
+> **Status:** feature complete for 1.0 and in hardening. See the
+> [roadmap](https://github.com/sabadia/scenshop/milestones), the [decision records](docs/adr/README.md),
+> the [security review](docs/security-review.md) and the [API stability policy](docs/stability.md).
+> The documentation site is built from `docs/` (`uv run --group docs properdocs serve -f mkdocs.yml`).
 
 ## Highlights
 - **Hybrid by design:** local models (WhisperX / mlx-whisper / faster-whisper, Kokoro, Chatterbox, pyannote, audio-separator) with optional low-cost cloud providers (Groq, ElevenLabs, Claude/Gemini for translation).

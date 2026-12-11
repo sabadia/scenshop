@@ -1,0 +1,64 @@
+name: Docs
+
+# Builds the documentation site strictly (broken links or missing pages fail the build). On main
+# the site is also published to GitHub Pages when the repository variable DEPLOY_DOCS is "true";
+# turning that on (and choosing "GitHub Actions" as the Pages source) is left to the maintainer.
+
+on:
+  pull_request:
+    paths:
+      - docs/**
+      - mkdocs.yml
+      - openapi.json
+      - scripts/gen_docs_reference.py
+      - src/scenshop/interfaces/cli/**
+      - .github/workflows/docs.yml
+  push:
+    branches: [main]
+    paths:
+      - docs/**
+      - mkdocs.yml
+      - openapi.json
+      - scripts/gen_docs_reference.py
+      - src/scenshop/interfaces/cli/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked --group docs
+      - name: Build (strict)
+        run: uv run --locked --group docs properdocs build --strict -f mkdocs.yml -d site
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ github.ref == 'refs/heads/main' }}
+        with:
+          path: site
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    if: ${{ github.ref == 'refs/heads/main' && vars.DEPLOY_DOCS == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

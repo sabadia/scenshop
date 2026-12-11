@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a2647c-c8b9-702a-8fb8-70cbef20504d
+status: draft
+created_at: '2026-12-11T09:43:49Z'
+updated_at: '2026-12-11T09:43:49Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Give users a documentation site and tell them what they can rely on from 1.0
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: .github/workflows/docs.yml
+  start_line: null
+  end_line: null
+- path: .gitignore
+  start_line: null
+  end_line: null
+- path: README.md
+  start_line: null
+  end_line: null
+- path: docs/api.md
+  start_line: null
+  end_line: null
+- path: docs/cli.md
+  start_line: null
+  end_line: null
+- path: docs/index.md
+  start_line: null
+  end_line: null
+- path: docs/install.md
+  start_line: null
+  end_line: null
+- path: docs/stability.md
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
