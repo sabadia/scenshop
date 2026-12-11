@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a2632b-3f9a-784b-9ce0-3b38e6f7351c
+status: draft
+created_at: '2026-12-11T03:35:08Z'
+updated_at: '2026-12-11T03:35:08Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: 'Translate dialogue faithfully in context-aware batches, never dropping or sanitising lines: refused lines fall to the next permitted provider, and spend is tracked and capped'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/fakes/providers.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/translate/__init__.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/translate/base.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/translate/factories.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/translate/openai_compat.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/translate/pydantic_ai.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/config/settings.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

@@ -79,6 +79,7 @@ class DubRequest(BaseModel):
     clone_voice: bool = False
     consent_acknowledged: bool = False
     max_cost_usd: Annotated[float, Field(ge=0.0)] | None = None
+    glossary: dict[str, str] = {}  # source term -> required target rendering
 
     @model_validator(mode="after")
     def _validate(self) -> Self:

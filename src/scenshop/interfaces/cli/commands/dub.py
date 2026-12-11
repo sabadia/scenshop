@@ -100,6 +100,10 @@ def dub(
             "--embed/--no-embed", help="Add subtitles to the output video as a soft track."
         ),
     ] = True,
+    glossary: Annotated[
+        list[str],
+        typer.Option("--glossary", help="Required rendering, as 'term=translation' (repeatable)."),
+    ] = [],  # noqa: B006 - typer needs a list default
     source_subs: Annotated[
         bool, typer.Option("--source-subs", help="Also write subtitles in the source language.")
     ] = False,
@@ -140,6 +144,7 @@ def dub(
         subtitle_formats=[SubtitleFormat(f.strip()) for f in subs_format.split(",") if f.strip()],
         embed_subtitles=embed,
         source_subtitles=source_subs,
+        glossary=_parse_glossary(glossary),
         content_rating=ContentRating.ADULT if adult else state.settings.content.default_rating,
         profile=profile,
         providers=ProviderOverrides(stt=stt, translation=translator, tts=tts),
@@ -153,3 +158,13 @@ def dub(
     final = follow(manager, job.id, console, _ask_language(console))
     raise_for_job(final)
     deliver(final, output or media.parent, console)
+
+
+def _parse_glossary(entries: list[str]) -> dict[str, str]:
+    terms: dict[str, str] = {}
+    for entry in entries:
+        term, sep, rendering = entry.partition("=")
+        if not sep or not term.strip() or not rendering.strip():
+            raise typer.BadParameter(f"expected 'term=translation', got {entry!r}")
+        terms[term.strip()] = rendering.strip()
+    return terms

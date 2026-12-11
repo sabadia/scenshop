@@ -99,3 +99,9 @@ def language_from_name(name: str) -> str | None:
         return normalize_language(key)
     except ValueError:
         return None
+
+
+def language_name(code: str) -> str:
+    """``"ja"`` -> ``"Japanese"``; unknown codes are returned unchanged."""
+    name = _WHISPER_NAMES.get(code)
+    return name.title() if name else code
