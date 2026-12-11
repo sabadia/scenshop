@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.4.0...scenshop-v0.5.0) (2026-12-11)
+
+
+### Features
+
+* **clone:** opt-in voice cloning with consent gate, ElevenLabs cloning and audit log ([#112](https://github.com/sabadia/scenshop/issues/112)) ([ce7786d](https://github.com/sabadia/scenshop/commit/ce7786d9f4ad755dcb1aee3d9b3511e0afeb7857398fdee5df77d4721821d1a0)), closes [#108](https://github.com/sabadia/scenshop/issues/108)
+* **clone:** select and cut a clean reference clip per speaker ([#110](https://github.com/sabadia/scenshop/issues/110)) ([714eee1](https://github.com/sabadia/scenshop/commit/714eee10f64278663712f791e2a8f54c67e8e1f796e6d39d0231ed403b93c431)), closes [#107](https://github.com/sabadia/scenshop/issues/107)
+* **edit:** edit translated lines and re-render without redoing earlier stages ([#113](https://github.com/sabadia/scenshop/issues/113)) ([21d4914](https://github.com/sabadia/scenshop/commit/21d4914b109c4fca72c63f19fb496b849f7680e4c5ba98b3679816c07b373177)), closes [#109](https://github.com/sabadia/scenshop/issues/109)
+
 ## [0.4.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.3.0...scenshop-v0.4.0) (2026-12-11)
 
 
