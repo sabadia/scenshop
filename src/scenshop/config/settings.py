@@ -105,6 +105,9 @@ class Settings(BaseSettings):
     anthropic_model: str | None = None  # override the default Claude translation model
     google_model: str | None = None
     openai_model: str | None = None
+    openai_base_url: str = "https://api.openai.com/v1"  # any OpenAI-compatible gateway
+    madlad_model_dir: Path | None = None  # CTranslate2-converted MADLAD-400 directory
+    madlad_model: str | None = None  # or a Hugging Face repo id holding one
 
     groq_api_key: SecretStr | None = _key("SCENSHOP_GROQ_API_KEY", "GROQ_API_KEY")
     anthropic_api_key: SecretStr | None = _key("SCENSHOP_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY")

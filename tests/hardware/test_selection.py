@@ -25,7 +25,7 @@ from scenshop.hardware.selection import (
 
 ALL_MODULES = {
     "whisperx", "mlx_whisper", "faster_whisper", "httpx", "pyannote.audio", "audio_separator",
-    "pydantic_ai", "ctranslate2", "kokoro_onnx", "chatterbox",
+    "pydantic_ai", "ctranslate2", "sentencepiece", "kokoro_onnx", "chatterbox",
 }  # fmt: skip
 FFMPEG = FfmpegCapabilities(
     path="/bin/ffmpeg", ffprobe_path="/bin/ffprobe", has_rubberband_filter=True
@@ -156,11 +156,20 @@ def test_operator_can_opt_a_reviewed_cloud_provider_into_adult_jobs() -> None:
     assert chosen(resolve(c, SUBS), ProviderKind.TRANSLATION) == "anthropic-haiku"
 
 
-def test_adult_translation_falls_back_to_madlad_without_ollama_module() -> None:
+def test_adult_translation_lists_madlad_as_the_refusal_free_fallback() -> None:
     res = resolve(
-        ctx(CPU, rating=ContentRating.ADULT, modules={"ctranslate2", "faster_whisper"}), SUBS
+        ctx(CPU, rating=ContentRating.ADULT, modules={"ctranslate2", "sentencepiece"}), SUBS
     )
-    assert chosen(res, ProviderKind.TRANSLATION) == "madlad400"
+    choice = res.choices[ProviderKind.TRANSLATION]
+    assert choice is not None
+    assert (choice.name, choice.fallbacks) == ("ollama", ["madlad400"])
+
+
+def test_madlad_needs_both_ctranslate2_and_sentencepiece() -> None:
+    res = resolve(ctx(CPU, rating=ContentRating.ADULT, modules={"ctranslate2"}), SUBS)
+    choice = res.choices[ProviderKind.TRANSLATION]
+    assert choice is not None
+    assert choice.fallbacks == []
 
 
 def test_tts_language_filter_and_cpu_demotion() -> None:

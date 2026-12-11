@@ -173,7 +173,7 @@ CATALOG: tuple[ProviderInfo, ...] = (
         local=False,
         license="Commercial API",
         requires_keys=("openai_api_key",),
-        python_modules=("pydantic_ai",),
+        notes="any OpenAI-compatible gateway via SCENSHOP_OPENAI_BASE_URL",
     ),
     ProviderInfo(
         name="ollama",
@@ -181,7 +181,6 @@ CATALOG: tuple[ProviderInfo, ...] = (
         display="Local LLM via Ollama",
         local=True,
         license="Depends on model",
-        python_modules=("pydantic_ai",),
         allows_explicit_content=True,
         notes="requires a running Ollama server",
     ),
@@ -192,9 +191,10 @@ CATALOG: tuple[ProviderInfo, ...] = (
         local=True,
         license="Apache-2.0",
         accelerators=_CUDA_CPU,
-        python_modules=("ctranslate2",),
+        python_modules=("ctranslate2", "sentencepiece"),
         allows_explicit_content=True,
-        notes="no refusals; plain machine translation without length control",
+        notes="no refusals; plain MT without length control; needs a converted model "
+        "(SCENSHOP_MADLAD_MODEL_DIR)",
     ),
     # --- text to speech ---
     ProviderInfo(

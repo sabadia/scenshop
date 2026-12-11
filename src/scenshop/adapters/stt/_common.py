@@ -1,21 +1,11 @@
 """Conversion helpers shared by the STT adapters (no heavy imports)."""
 
-import importlib
 from collections.abc import Callable, Iterable
-from types import ModuleType
 from typing import Any
 
 from scenshop.domain.errors import ErrorCode, ProviderError
 from scenshop.domain.language import LanguageDetection, LanguageScore
 from scenshop.domain.transcript import Segment, Word
-
-
-def import_optional(module: str, install: str) -> ModuleType:
-    try:
-        return importlib.import_module(module)
-    except ImportError as exc:
-        msg = f"'{module}' is not installed; install it with: {install}"
-        raise ProviderError(msg, code=ErrorCode.PROVIDER_UNAVAILABLE) from exc
 
 
 def _clamp01(value: float | None) -> float | None:
