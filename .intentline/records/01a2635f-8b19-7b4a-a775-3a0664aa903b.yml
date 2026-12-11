@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a2635f-8b19-7b4a-a775-3a0664aa903b
+status: draft
+created_at: '2026-12-11T04:32:15Z'
+updated_at: '2026-12-11T04:32:15Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: 'Prove the API is consumable and deployable: CI generates a Dart client from openapi.json and compiles it, and builds the CPU Docker image and smoke-tests it'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: .dockerignore
+  start_line: null
+  end_line: null
+- path: .github/dependabot.yml
+  start_line: null
+  end_line: null
+- path: .github/workflows/ci.yml
+  start_line: null
+  end_line: null
+- path: .gitignore
+  start_line: null
+  end_line: null
+- path: Dockerfile
+  start_line: null
+  end_line: null
+- path: Makefile
+  start_line: null
+  end_line: null
+- path: README.md
+  start_line: null
+  end_line: null
+- path: clients/dart_smoke/README.md
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt type arch test test-int cov check build serve openapi
+.PHONY: setup lint fmt type arch test test-int cov check build serve openapi dart-client
 
 setup:
 	uv sync --all-groups
@@ -38,3 +38,7 @@ serve:
 
 openapi:
 	uv run python -m scenshop.interfaces.api.openapi > openapi.json
+
+dart-client:
+	cd clients/dart_smoke && dart pub get --enforce-lockfile && dart run swagger_parser \
+		&& dart run build_runner build && dart analyze

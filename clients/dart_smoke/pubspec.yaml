@@ -1,0 +1,15 @@
+name: scenshop_client_smoke
+description: Generates a Dart client from ../../openapi.json and type-checks it (CI only, never published).
+publish_to: none
+environment:
+  sdk: ^3.5.0
+dependencies:
+  dio: ^5.7.0
+  retrofit: ^4.10.0
+  json_annotation: ^4.9.0
+dev_dependencies:
+  swagger_parser: ^1.30.0
+  retrofit_generator: ^10.3.0
+  build_runner: ^2.4.0
+  json_serializable: ^6.15.0
+  lints: ^6.0.0

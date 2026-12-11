@@ -228,9 +228,7 @@
       "type": "boolean"
     },
     "subtitle_formats": {
-      "default": [
-        "srt"
-      ],
+      "description": "Defaults to [srt].",
       "items": {
         "$ref": "#/$defs/SubtitleFormat"
       },

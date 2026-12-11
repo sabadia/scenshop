@@ -347,9 +347,6 @@
       "HardwareProfile": {
         "properties": {
           "accelerators": {
-            "default": [
-              "cpu"
-            ],
             "items": {
               "$ref": "#/components/schemas/Accelerator"
             },
@@ -561,9 +558,7 @@
             "type": "boolean"
           },
           "subtitle_formats": {
-            "default": [
-              "srt"
-            ],
+            "description": "Defaults to [srt].",
             "items": {
               "$ref": "#/components/schemas/SubtitleFormat"
             },
@@ -690,9 +685,7 @@
             "type": "boolean"
           },
           "subtitle_formats": {
-            "default": [
-              "srt"
-            ],
+            "description": "Defaults to [srt].",
             "items": {
               "$ref": "#/components/schemas/SubtitleFormat"
             },

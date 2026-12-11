@@ -18,3 +18,15 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "ci(deps)"
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build(deps)"
+  - package-ecosystem: "pub"
+    directory: "/clients/dart_smoke"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci(deps)"

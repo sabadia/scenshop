@@ -67,7 +67,11 @@ class DubOptions(BaseModel):
     source_lang: LanguageCode | None = None  # None = auto-detect
     auto_confirm: bool = False
     keep_original_audio: bool = True
-    subtitle_formats: list[SubtitleFormat] = [SubtitleFormat.SRT]
+    # default_factory keeps the literal out of the OpenAPI schema: code generators (Dart) cannot
+    # always render an enum-list default as a constant, and clients may simply omit the field.
+    subtitle_formats: list[SubtitleFormat] = Field(
+        default_factory=lambda: [SubtitleFormat.SRT], description="Defaults to [srt]."
+    )
     embed_subtitles: bool = True
     source_subtitles: bool = False  # also write subtitles in the detected source language
     content_rating: ContentRating = ContentRating.GENERAL

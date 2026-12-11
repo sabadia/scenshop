@@ -80,6 +80,63 @@ jobs:
           name: dist
           path: dist/
 
+  dart-client:
+    name: Dart client generates and compiles
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Generate the client from openapi.json and type-check it
+        working-directory: clients/dart_smoke
+        run: |
+          dart pub get --enforce-lockfile
+          dart run swagger_parser
+          dart run build_runner build
+          dart analyze
+
+  docker:
+    name: Docker image builds and serves
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build (no push)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: scenshop:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test (inspect and a subtitles job with fake providers)
+        run: |
+          docker run -d --name scenshop -p 8765:8765 \
+            -e SCENSHOP_FAKE_PROVIDERS=true \
+            -e SCENSHOP_API__API_KEY=ci-smoke-key \
+            scenshop:ci
+          for i in $(seq 1 60); do
+            curl -fs http://127.0.0.1:8765/v1/health >/dev/null && break
+            sleep 1
+          done
+          python3 scripts/docker_smoke.py http://127.0.0.1:8765 ci-smoke-key
+      - name: Refuses to start on a public interface without a key
+        run: |
+          if docker run --rm scenshop:ci serve --host 0.0.0.0 2>err.txt; then exit 1; fi
+          grep -q "refusing to bind" err.txt || { cat err.txt; exit 1; }
+      - name: Container is not root and healthcheck passes
+        run: |
+          test "$(docker exec scenshop id -u)" != "0"
+          for i in $(seq 1 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' scenshop)" = healthy ] && exit 0
+            sleep 2
+          done
+          docker logs scenshop; exit 1
+      - name: Logs on failure
+        if: failure()
+        run: docker logs scenshop || true
+
   pr-title:
     name: Conventional PR title
     if: github.event_name == 'pull_request'
@@ -120,7 +177,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: always()
-    needs: [quality, test, build, pr-title, intentline, secrets-scan]
+    needs: [quality, test, build, dart-client, docker, pr-title, intentline, secrets-scan]
     runs-on: ubuntu-latest
     steps:
       - name: Require all jobs to pass or be skipped

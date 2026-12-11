@@ -1,0 +1,7 @@
+include: package:lints/recommended.yaml
+analyzer:
+  exclude:
+    - lib/generated/**
+  errors:
+    # generated code is checked for errors only, not style
+    uri_has_not_been_generated: error

@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Accelerator(StrEnum):
@@ -39,7 +39,7 @@ class HardwareProfile(BaseModel):
     cpu_count: int
     ram_gb: float | None = None
     gpus: list[GpuInfo] = []
-    accelerators: list[Accelerator] = [Accelerator.CPU]
+    accelerators: list[Accelerator] = Field(default_factory=lambda: [Accelerator.CPU])
     onnx_providers: list[str] = []
     torch_version: str | None = None
     ffmpeg: FfmpegCapabilities = FfmpegCapabilities()
