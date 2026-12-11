@@ -204,7 +204,7 @@ class MuxStage(PipelineStage):
         subs: list[SubtitleTrack] = []
         if ctx.has(Stage.SUBTITLES) and request.embed_subtitles:
             for a in ctx.out(Stage.SUBTITLES, SubtitlesOutput).artifacts:
-                if a.filename.endswith(".srt"):
+                if a.language == target and a.filename.endswith(".srt"):
                     subs = [SubtitleTrack(path=a.path, language=target, default=dub is None)]
                     break
         suffix = ctx.media_path.suffix or ".mkv"

@@ -1,13 +1,16 @@
 """Turn a request into concrete provider instances (real, or fakes for tests and demos)."""
 
 import shutil
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from scenshop.config.settings import Settings
-from scenshop.domain.jobs import DubRequest
+from scenshop.domain.errors import ErrorCode, ScenshopError
+from scenshop.domain.jobs import DubRequest, OutputSelection
 from scenshop.domain.providers import ProviderKind
 from scenshop.hardware.selection import Context, module_exists, require_resolution, resolve
 from scenshop.ports.providers import Providers
+from scenshop.ports.speech import SpeechToText
 from scenshop.services.registry import load_provider
 
 if TYPE_CHECKING:
@@ -15,8 +18,13 @@ if TYPE_CHECKING:
 
 
 def build_providers(
-    settings: Settings, request: DubRequest, container: "Container | None" = None
+    settings: Settings,
+    request: DubRequest,
+    container: "Container | None" = None,
+    *,
+    only: frozenset[ProviderKind] | None = None,
 ) -> Providers:
+    """Instantiate providers for ``request``; ``only`` restricts which kinds are required."""
     if settings.fake_providers:
         factory = load_provider("fake-providers")
         return factory(separation=request.outputs.dub_audio)  # type: ignore[no-any-return]
@@ -38,11 +46,20 @@ def build_providers(
     )
     overrides = request.providers.model_copy()
     resolution = resolve(ctx, request.outputs, overrides)
-    require_resolution(resolution)
+    if only is None:
+        require_resolution(resolution)
+    else:
+        relevant = [
+            problem
+            for problem in resolution.problems
+            if any(f"{kind.value} provider" in problem for kind in only)
+        ]
+        if relevant:
+            raise ScenshopError("; ".join(relevant), code=ErrorCode.PROVIDER_UNAVAILABLE)
 
     def make(kind: ProviderKind):
         choice = resolution.choices.get(kind)
-        if choice is None:
+        if choice is None or (only is not None and kind not in only):
             return None
         return load_provider(choice.name)(settings=settings, hardware=hardware)
 
@@ -55,3 +72,14 @@ def build_providers(
         synthesizer=make(ProviderKind.TTS),
         stretcher=make(ProviderKind.TIME_STRETCH),
     )
+
+
+def build_stt(settings: Settings, container: "Container | None" = None) -> SpeechToText:
+    """Just the speech-to-text provider (used by ``inspect --detect``)."""
+    probe = DubRequest(
+        input_path=Path("probe.wav"),
+        outputs=OutputSelection(subtitles=True),
+        content_rating=settings.content.default_rating,
+    )
+    providers = build_providers(settings, probe, container, only=frozenset({ProviderKind.STT}))
+    return providers.need(providers.stt, "speech-to-text")

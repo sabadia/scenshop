@@ -15,13 +15,17 @@ class SpeechToText(Protocol):
     name: str
 
     def detect_language(self, audio: Path) -> LanguageDetection:
-        """Identify the spoken language from speech-only windows of ``audio``."""
+        """Identify the spoken language of one short clip (the engine picks speech-only clips)."""
         ...
 
     def transcribe(
         self, audio: Path, language: LanguageCode | None, progress: ProgressFn
     ) -> Transcript:
-        """Transcribe with word timestamps; must filter hallucinations on non-speech."""
+        """Transcribe with word timestamps and per-segment statistics.
+
+        Return raw output (``no_speech_prob``, ``avg_logprob``, ``compression_ratio`` when the
+        engine provides them): the engine removes hallucinations centrally.
+        """
         ...
 
 

@@ -56,3 +56,32 @@ def test_inspect_real_file(tmp_path: Path) -> None:
     data = json.loads(as_json.stdout)
     assert data["media"]["streams"][0]["kind"] == "audio"
     assert data["detection"] is None
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
+def test_inspect_detect_with_fake_provider(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SCENSHOP_FAKE_PROVIDERS", "true")
+    wav = tmp_path / "t.wav"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=d=2", str(wav)],
+        check=True,
+    )
+    pretty = runner.invoke(app, ["inspect", str(wav), "--detect"])
+    assert pretty.exit_code == 0, pretty.output
+    assert "language: ja" in pretty.output
+    data = json.loads(runner.invoke(app, ["inspect", str(wav), "--detect", "--json"]).stdout)
+    assert data["detection"]["language"] == "ja"
+    assert data["detection"]["provider"] == "fake-stt"
+
+
+def test_inspect_detect_reports_unavailable_provider_cleanly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from scenshop.adapters.fakes.wav import write_silence
+
+    monkeypatch.setattr("scenshop.services.providers_factory.module_exists", lambda _m: False)
+    wav = write_silence(tmp_path / "t.wav", 1.0)
+    result = runner.invoke(app, ["inspect", str(wav), "--detect"])
+    assert result.exit_code == 3
+    assert "provider_unavailable" in result.output

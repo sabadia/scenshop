@@ -14,8 +14,11 @@ from scenshop.domain.stage_outputs import (
 )
 from scenshop.domain.stages import Stage
 from scenshop.engine.context import StageContext
+from scenshop.engine.language import detect_language
 from scenshop.engine.segmentation import segment_transcript
 from scenshop.engine.stage import PipelineStage
+from scenshop.speech.aggregate import LOW_CONFIDENCE
+from scenshop.speech.filters import filter_transcript
 
 
 class DetectLanguageStage(PipelineStage):
@@ -31,12 +34,18 @@ class DetectLanguageStage(PipelineStage):
     def run(self, ctx: StageContext) -> StageOutput:
         stt = ctx.providers.need(ctx.providers.stt, "speech-to-text")
         audio = ctx.out(Stage.EXTRACT_AUDIO, ExtractOutput).asr_wav
-        detection = stt.detect_language(audio)
+        detection = detect_language(stt, audio, ctx.work("detect"), progress=ctx.progress)
         ctx.progress(1.0, f"detected {detection.language} ({detection.confidence:.0%})")
         request = ctx.request
         if request.source_lang is not None:
             source = request.source_lang
         elif request.auto_confirm:
+            if detection.confidence < LOW_CONFIDENCE:
+                msg = (
+                    f"language detection is unsure ({detection.language}, "
+                    f"{detection.confidence:.0%}); pass --from to choose the source language"
+                )
+                raise ScenshopError(msg, code=ErrorCode.LANGUAGE_NOT_DETECTED)
             source = detection.language
         else:
             ctx.sink.emit(
@@ -86,7 +95,13 @@ class TranscribeStage(PipelineStage):
         audio = ctx.out(Stage.EXTRACT_AUDIO, ExtractOutput).asr_wav
         if ctx.has(Stage.SEPARATE):  # cleaner speech without music/effects
             audio = ctx.out(Stage.SEPARATE, SeparateOutput).vocals
-        transcript = stt.transcribe(audio, source, ctx.progress)
+        raw = stt.transcribe(audio, source, ctx.progress)
+        transcript, report = filter_transcript(raw)
+        ctx.notes["transcript_filter"] = {
+            "kept": report.kept,
+            "dropped": report.dropped,
+            **report.reasons,
+        }
         ctx.progress(1.0)
         return TranscribeOutput(transcript=transcript)
 

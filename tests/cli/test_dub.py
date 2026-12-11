@@ -109,3 +109,13 @@ def test_cancel_of_a_finished_job_is_harmless(media: Path) -> None:
     result = runner.invoke(app, ["jobs", "cancel", job_id])
     assert result.exit_code == 0
     assert "succeeded" in result.output
+
+
+def test_source_subs_flag_delivers_both_languages(media: Path, tmp_path: Path) -> None:
+    out = tmp_path / "o"
+    result = runner.invoke(
+        app, ["dub", str(media), "--subs", "--source-subs", "--yes", "-o", str(out)]
+    )
+    assert result.exit_code == 0, result.output
+    assert (out / "clip.en.srt").is_file()
+    assert (out / "clip.ja.srt").is_file()

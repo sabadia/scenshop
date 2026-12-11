@@ -71,6 +71,7 @@ class DubRequest(BaseModel):
     keep_original_audio: bool = True
     subtitle_formats: list[SubtitleFormat] = [SubtitleFormat.SRT]
     embed_subtitles: bool = True
+    source_subtitles: bool = False  # also write subtitles in the detected source language
     content_rating: ContentRating = ContentRating.GENERAL
     profile: Profile | None = None
     providers: ProviderOverrides = ProviderOverrides()

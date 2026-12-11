@@ -20,7 +20,9 @@ classifiers = [
   "Topic :: Multimedia :: Video",
 ]
 dependencies = [
+  "httpx>=0.29.0",
   "logfire>=6.2.0",
+  "numpy>=2.5.5",
   "platformdirs>=4.14.10",
   "psutil>=7.2.2",
   "pydantic>=2.11",
@@ -35,6 +37,18 @@ scenshop = "scenshop.interfaces.cli.app:app"
 [project.entry-points."scenshop.providers"]
 ffmpeg = "scenshop.adapters.media.ffmpeg:FfmpegToolkit"
 fake-providers = "scenshop.adapters.fakes:build_fake_providers"
+faster-whisper = "scenshop.adapters.stt.faster_whisper:FasterWhisperStt"
+mlx-whisper = "scenshop.adapters.stt.mlx_whisper:MlxWhisperStt"
+whisperx = "scenshop.adapters.stt.whisperx:WhisperxStt"
+groq-whisper = "scenshop.adapters.stt.groq:GroqWhisperStt"
+
+[project.optional-dependencies]
+local-stt = [
+    "faster-whisper>=1.1",
+]
+mlx = [
+    "mlx-whisper>=0.4 ; platform_machine == 'arm64' and sys_platform == 'darwin'",
+]
 
 [dependency-groups]
 dev = [
@@ -56,6 +70,7 @@ packages = ["src/scenshop"]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers --strict-config"
 markers = [
+    "models: runs real ML models (set SCENSHOP_MODEL_TESTS=1; downloads weights)",
   "integration: needs real ffmpeg or other local binaries",
   "e2e: needs real models and/or network (nightly only)",
 ]

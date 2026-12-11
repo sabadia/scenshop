@@ -81,34 +81,38 @@ class SubtitlesStage(PipelineStage):
     weight = 1.0
 
     def cache_key(self, ctx: StageContext) -> str:
-        return ",".join(sorted(f.value for f in ctx.request.subtitle_formats))
+        formats = ",".join(sorted(f.value for f in ctx.request.subtitle_formats))
+        return f"{formats}|source={ctx.request.source_subtitles}"
 
     def run(self, ctx: StageContext) -> StageOutput:
-        segments = ctx.out(Stage.SEGMENT, SegmentOutput).units
+        units = ctx.out(Stage.SEGMENT, SegmentOutput).units
         translated = {t.unit_id: t for t in ctx.out(Stage.TRANSLATE, TranslateOutput).units}
-        items = []
-        for unit in segments:
-            t = translated[unit.id]
-            # a refused unit keeps its original wording rather than being dropped or reworded
-            text = unit.text if t.refused else t.text
-            items.append((unit.start, unit.end, text))
-        cues = build_cues(items)
-        target = ctx.request.target_lang
+        # a refused unit keeps its original wording rather than being dropped or reworded
+        target_items = [
+            (u.start, u.end, u.text if translated[u.id].refused else translated[u.id].text)
+            for u in units
+        ]
+        tracks = [(ctx.request.target_lang, target_items)]
+        if ctx.request.source_subtitles:
+            source = ctx.out(Stage.DETECT_LANGUAGE, DetectOutput).source_lang
+            tracks.append((source, [(u.start, u.end, u.text) for u in units]))
         artifacts: list[Artifact] = []
-        for fmt in ctx.request.subtitle_formats:
-            path = ctx.outdir / f"{output_stem(ctx)}.{target}.{fmt.value}"
-            body = format_srt(cues) if fmt is SubtitleFormat.SRT else format_vtt(cues)
-            path.write_text(body, encoding="utf-8")
-            artifacts.append(
-                make_artifact(
-                    ctx,
-                    id_=f"subtitles-{fmt.value}",
-                    kind=ArtifactKind.SUBTITLES,
-                    path=path,
-                    mime=_MIME[fmt],
-                    language=target,
+        for language, items in tracks:
+            cues = build_cues(items)
+            for fmt in ctx.request.subtitle_formats:
+                path = ctx.outdir / f"{output_stem(ctx)}.{language}.{fmt.value}"
+                body = format_srt(cues) if fmt is SubtitleFormat.SRT else format_vtt(cues)
+                path.write_text(body, encoding="utf-8")
+                artifacts.append(
+                    make_artifact(
+                        ctx,
+                        id_=f"subtitles-{language}-{fmt.value}",
+                        kind=ArtifactKind.SUBTITLES,
+                        path=path,
+                        mime=_MIME[fmt],
+                        language=language,
+                    )
                 )
-            )
         ctx.progress(1.0)
         return SubtitlesOutput(artifacts=artifacts, files=[a.path for a in artifacts])
 

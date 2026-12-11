@@ -3,6 +3,7 @@
 from rich.console import Console
 from rich.table import Table
 
+from scenshop.domain.language import LanguageDetection
 from scenshop.domain.media import MediaInfo
 from scenshop.hardware.selection import Resolution
 from scenshop.services.system import SystemReport
@@ -103,3 +104,12 @@ def render_report(report: SystemReport, console: Console) -> None:
     _render_resolution("Default choices: adult content", report.defaults["adult"], console)
     for issue in report.issues:
         console.print(f"[yellow]issue:[/yellow] {issue}")
+
+
+def render_detection(detection: LanguageDetection, console: Console) -> None:
+    console.print(
+        f"language: [bold]{detection.language}[/bold] ({detection.confidence:.0%} confidence, "
+        f"{detection.speech_seconds:.0f}s of speech analysed, {detection.provider})"
+    )
+    for alt in detection.alternatives:
+        console.print(f"  also possible: {alt.language} ({alt.probability:.0%})")
