@@ -29,7 +29,15 @@ scenshop = "scenshop.interfaces.cli.app:app"
 
 [dependency-groups]
 dev = [
+  "anyio>=4.16.0",
+  "hypothesis>=6.170.42",
+  "import-linter>=2.17",
+  "pre-commit>=4.7.0",
   "pytest>=8",
+  "pytest-cov>=7.1.0",
+  "ruff>=0.17.7",
+  "twine>=7.0.0",
+  "ty>=1.4.0",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -37,3 +45,81 @@ packages = ["src/scenshop"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+  "integration: needs real ffmpeg or other local binaries",
+  "e2e: needs real models and/or network (nightly only)",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["scenshop"]
+branch = true
+omit = ["src/scenshop/adapters/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\.$"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", "I", "N", "UP", "B", "A", "C4", "SIM", "RUF", "ASYNC",
+  "PT", "TID", "S", "PTH", "T20", "PERF", "TCH",
+]
+ignore = ["S101"]  # asserts are fine in tests; production code uses explicit errors
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "T20", "PLR2004"]
+"src/scenshop/interfaces/cli/**" = ["T20"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["scenshop"]
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.importlinter]
+root_package = "scenshop"
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+name = "Layered architecture"
+type = "layers"
+layers = [
+  "scenshop.interfaces",
+  "scenshop.services",
+  "scenshop.engine",
+  "scenshop.ports",
+  "scenshop.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Adapters depend only on domain and ports"
+type = "forbidden"
+source_modules = ["scenshop.adapters"]
+forbidden_modules = [
+  "scenshop.engine",
+  "scenshop.services",
+  "scenshop.interfaces",
+  "scenshop.hardware",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core and interfaces never import adapters directly"
+type = "forbidden"
+source_modules = [
+  "scenshop.domain",
+  "scenshop.ports",
+  "scenshop.engine",
+  "scenshop.interfaces",
+]
+forbidden_modules = ["scenshop.adapters"]

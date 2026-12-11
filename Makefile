@@ -1,0 +1,37 @@
+.PHONY: setup lint fmt type arch test test-int cov check build serve
+
+setup:
+	uv sync --all-groups
+	uv run pre-commit install
+
+lint:
+	uv run ruff check .
+	uv run ruff format --check .
+
+fmt:
+	uv run ruff check --fix .
+	uv run ruff format .
+
+type:
+	uv run ty check
+
+arch:
+	uv run lint-imports
+
+test:
+	uv run pytest -m "not integration and not e2e"
+
+test-int:
+	uv run pytest -m integration
+
+cov:
+	uv run pytest -m "not e2e" --cov --cov-report=term-missing
+
+check: lint type arch test
+
+build:
+	uv build
+	uv run twine check dist/*
+
+serve:
+	uv run scenshop serve
