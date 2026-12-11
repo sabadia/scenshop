@@ -50,6 +50,8 @@ gemini-flash = "scenshop.adapters.translate.factories:gemini_flash"
 openai-mini = "scenshop.adapters.translate.factories:openai_mini"
 ollama = "scenshop.adapters.translate.factories:ollama"
 madlad400 = "scenshop.adapters.translate.madlad:MadladTranslator"
+rubberband = "scenshop.adapters.stretch.ffmpeg_stretch:rubberband"
+atempo = "scenshop.adapters.stretch.ffmpeg_stretch:atempo"
 
 [project.optional-dependencies]
 local-stt = [

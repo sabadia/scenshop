@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from scenshop.adapters.media import mixing
+from scenshop.domain.audio import TimelineClip
 from scenshop.domain.errors import ErrorCode, MediaError, ToolError
 from scenshop.domain.language import to_iso639_2
 from scenshop.domain.media import MediaInfo, Stream, StreamKind
@@ -206,6 +208,62 @@ class FfmpegToolkit:
             input_true_peak=float(m["input_tp"]),
             input_lra=float(m["input_lra"]),
         )
+
+    def mix_dub(
+        self,
+        clips: list[TimelineClip],
+        duration_s: float,
+        dst: Path,
+        *,
+        background: Path | None = None,
+        original_vocals: Path | None = None,
+        dub_windows: list[tuple[float, float]] | None = None,
+        original_bleed_db: float = -18.0,
+        duck_background: bool = True,
+        work_dir: Path,
+    ) -> Path:
+        work_dir.mkdir(parents=True, exist_ok=True)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        # 1. sum the clips onto mono buses in batches (bounded open files and graph size)
+        buses: list[Path] = []
+        for n, group in enumerate(mixing.batches(clips)):
+            bus = mixing.bus_path(work_dir, n)
+            inputs = [arg for clip in group for arg in ("-i", str(clip.path))]
+            self._ffmpeg(
+                [*inputs, "-filter_complex", mixing.bus_graph(group), "-map", "[bus]",
+                 "-c:a", "pcm_f32le", str(bus)]
+            )  # fmt: skip
+            buses.append(bus)
+        # 2. combine buses with the background and the gated original vocals
+        bus_inputs = (
+            [arg for bus in buses for arg in ("-i", str(bus))]
+            if buses
+            else mixing.silence_input(duration_s)
+        )
+        graph, _ = mixing.final_graph(
+            n_buses=max(len(buses), 1),
+            duration_s=duration_s,
+            has_background=background is not None,
+            has_vocals=original_vocals is not None,
+            windows=dub_windows or [],
+            bleed_db=original_bleed_db,
+            duck=duck_background,
+        )
+        extra = [arg for stem in (background, original_vocals) if stem for arg in ("-i", str(stem))]
+        self._ffmpeg(
+            [*bus_inputs, *extra, "-filter_complex", graph, "-map", "[out]",
+             "-ar", str(mixing.RATE), "-c:a", "pcm_s16le", str(dst)]
+        )  # fmt: skip
+        return dst
+
+    def encode_audio(self, src: Path, dst: Path, *, bitrate: str = "192k") -> Path:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        extra = ["-movflags", "+faststart"] if dst.suffix.lower() in {".m4a", ".mp4"} else []
+        self._ffmpeg(
+            ["-i", str(src), "-vn", *self._audio_codec_args(dst.suffix.lower(), 0, bitrate),
+             *extra, str(dst)]
+        )  # fmt: skip
+        return dst
 
     def mux(self, spec: MuxSpec) -> Path:
         info = self.probe(spec.media)
