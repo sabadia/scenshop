@@ -1,0 +1,130 @@
+"""Language detection, separation, transcription, diarization, segmentation."""
+
+from scenshop.domain.errors import ErrorCode, ScenshopError
+from scenshop.domain.events import AwaitingConfirmation, StateChanged
+from scenshop.domain.jobs import CostEstimate, JobState
+from scenshop.domain.stage_outputs import (
+    DetectOutput,
+    DiarizeOutput,
+    ExtractOutput,
+    SegmentOutput,
+    SeparateOutput,
+    StageOutput,
+    TranscribeOutput,
+)
+from scenshop.domain.stages import Stage
+from scenshop.engine.context import StageContext
+from scenshop.engine.segmentation import segment_transcript
+from scenshop.engine.stage import PipelineStage
+
+
+class DetectLanguageStage(PipelineStage):
+    name = Stage.DETECT_LANGUAGE
+    output_type = DetectOutput
+    weight = 2.0
+
+    def cache_key(self, ctx: StageContext) -> str:
+        r = ctx.request
+        stt = ctx.providers.stt.name if ctx.providers.stt else ""
+        return f"{stt}|{r.source_lang}|{r.auto_confirm}"
+
+    def run(self, ctx: StageContext) -> StageOutput:
+        stt = ctx.providers.need(ctx.providers.stt, "speech-to-text")
+        audio = ctx.out(Stage.EXTRACT_AUDIO, ExtractOutput).asr_wav
+        detection = stt.detect_language(audio)
+        ctx.progress(1.0, f"detected {detection.language} ({detection.confidence:.0%})")
+        request = ctx.request
+        if request.source_lang is not None:
+            source = request.source_lang
+        elif request.auto_confirm:
+            source = detection.language
+        else:
+            ctx.sink.emit(
+                AwaitingConfirmation(
+                    job_id=ctx.job_id, detection=detection, cost_estimate=CostEstimate()
+                )
+            )
+            source = ctx.gate.confirm(detection, CostEstimate())
+            ctx.sink.emit(StateChanged(job_id=ctx.job_id, state=JobState.RUNNING))
+        if request.outputs.dub_audio and source == request.target_lang:
+            msg = f"the audio is already in '{source}'; choose a different target language"
+            raise ScenshopError(msg, code=ErrorCode.INVALID_REQUEST)
+        return DetectOutput(detection=detection, source_lang=source)
+
+
+class SeparateStage(PipelineStage):
+    name = Stage.SEPARATE
+    output_type = SeparateOutput
+    weight = 8.0
+
+    def cache_key(self, ctx: StageContext) -> str:
+        return ctx.providers.separator.name if ctx.providers.separator else ""
+
+    def run(self, ctx: StageContext) -> StageOutput:
+        separator = ctx.providers.need(ctx.providers.separator, "separation")
+        hq = ctx.out(Stage.EXTRACT_AUDIO, ExtractOutput).hq_wav
+        assert hq is not None  # extracted for dub jobs
+        result = separator.separate(hq, ctx.work("stems"), ctx.progress)
+        ctx.progress(1.0)
+        return SeparateOutput(
+            vocals=result.vocals,
+            background=result.background,
+            files=[result.vocals, result.background],
+        )
+
+
+class TranscribeStage(PipelineStage):
+    name = Stage.TRANSCRIBE
+    output_type = TranscribeOutput
+    weight = 12.0
+
+    def cache_key(self, ctx: StageContext) -> str:
+        return ctx.providers.stt.name if ctx.providers.stt else ""
+
+    def run(self, ctx: StageContext) -> StageOutput:
+        stt = ctx.providers.need(ctx.providers.stt, "speech-to-text")
+        source = ctx.out(Stage.DETECT_LANGUAGE, DetectOutput).source_lang
+        audio = ctx.out(Stage.EXTRACT_AUDIO, ExtractOutput).asr_wav
+        if ctx.has(Stage.SEPARATE):  # cleaner speech without music/effects
+            audio = ctx.out(Stage.SEPARATE, SeparateOutput).vocals
+        transcript = stt.transcribe(audio, source, ctx.progress)
+        ctx.progress(1.0)
+        return TranscribeOutput(transcript=transcript)
+
+
+class DiarizeStage(PipelineStage):
+    name = Stage.DIARIZE
+    output_type = DiarizeOutput
+    weight = 4.0
+
+    def cache_key(self, ctx: StageContext) -> str:
+        return ctx.providers.diarizer.name if ctx.providers.diarizer else ""
+
+    def run(self, ctx: StageContext) -> StageOutput:
+        diarizer = ctx.providers.need(ctx.providers.diarizer, "diarization")
+        transcript = ctx.out(Stage.TRANSCRIBE, TranscribeOutput).transcript
+        audio = ctx.out(Stage.EXTRACT_AUDIO, ExtractOutput).asr_wav
+        if ctx.has(Stage.SEPARATE):
+            audio = ctx.out(Stage.SEPARATE, SeparateOutput).vocals
+        result = diarizer.diarize(audio, transcript, ctx.progress)
+        ctx.progress(1.0)
+        return DiarizeOutput(transcript=result)
+
+
+class SegmentStage(PipelineStage):
+    name = Stage.SEGMENT
+    output_type = SegmentOutput
+    weight = 1.0
+
+    def run(self, ctx: StageContext) -> StageOutput:
+        source = (
+            ctx.out(Stage.DIARIZE, DiarizeOutput).transcript
+            if ctx.has(Stage.DIARIZE)
+            else ctx.out(Stage.TRANSCRIBE, TranscribeOutput).transcript
+        )
+        units = segment_transcript(source)
+        if not units:
+            msg = "no speech was found in the media"
+            raise ScenshopError(msg, code=ErrorCode.LANGUAGE_NOT_DETECTED)
+        ctx.progress(1.0)
+        return SegmentOutput(units=units)

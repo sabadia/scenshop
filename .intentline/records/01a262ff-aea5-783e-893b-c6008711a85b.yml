@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a262ff-aea5-783e-893b-c6008711a85b
+status: draft
+created_at: '2026-12-11T02:47:33Z'
+updated_at: '2026-12-11T02:47:33Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Run dubbing and subtitle jobs as a resumable sequence of stages that any interface can drive, testable end to end without models or API keys
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/fakes/__init__.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/fakes/providers.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/fakes/wav.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/audio.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/stage_outputs.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/cancel.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/context.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

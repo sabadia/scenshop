@@ -22,6 +22,7 @@ classifiers = [
 dependencies = [
   "logfire>=6.2.0",
   "platformdirs>=4.14.10",
+  "psutil>=7.2.2",
   "pydantic>=2.11",
   "pydantic-settings>=2.16.4",
   "rich>=15.0.0",
