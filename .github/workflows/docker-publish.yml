@@ -104,7 +104,7 @@ jobs:
           provenance: ${{ inputs.push && 'mode=max' || 'false' }}
           cache-from: type=gha,scope=${{ matrix.flavor }}
           cache-to: type=gha,mode=max,scope=${{ matrix.flavor }}
-      - uses: sigstore/cosign-installer@v4
+      - uses: sigstore/cosign-installer@v4.1.4
         if: inputs.push
       - name: Sign the image (keyless)
         if: inputs.push
