@@ -77,7 +77,7 @@ class SqliteJobStore:
         if state is not None:
             sql += " WHERE state=?"
             args.append(state.value)
-        sql += " ORDER BY created_at DESC LIMIT ?"
+        sql += " ORDER BY created_at DESC, rowid DESC LIMIT ?"
         args.append(limit)
         with self._lock, closing(self._conn.execute(sql, args)) as cur:
             return [Job.model_validate_json(r[0]) for r in cur.fetchall()]
