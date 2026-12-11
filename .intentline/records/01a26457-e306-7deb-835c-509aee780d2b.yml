@@ -1,0 +1,35 @@
+schema_version: 1
+id: 01a26457-e306-7deb-835c-509aee780d2b
+status: draft
+created_at: '2026-12-11T09:03:31Z'
+updated_at: '2026-12-11T09:03:31Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Before 1.0, check that the job system does not leak processes, threads, descriptors, memory or files under sustained concurrent load with cancellations
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: .github/workflows/nightly.yml
+  start_line: null
+  end_line: null
+- path: docs/soak.md
+  start_line: null
+  end_line: null
+- path: scripts/soak.py
+  start_line: null
+  end_line: null
+- path: tests/test_soak_smoke.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
