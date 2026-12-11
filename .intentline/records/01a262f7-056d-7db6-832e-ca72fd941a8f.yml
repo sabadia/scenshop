@@ -1,0 +1,26 @@
+schema_version: 1
+id: 01a262f7-056d-7db6-832e-ca72fd941a8f
+status: draft
+created_at: '2026-12-11T02:38:05Z'
+updated_at: '2026-12-11T02:38:05Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: 'Keep CI affordable: PRs get the cheap Linux matrix, while macOS/Windows (10x/2x billing) run on main, weekly and on demand'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: .github/workflows/ci.yml
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
