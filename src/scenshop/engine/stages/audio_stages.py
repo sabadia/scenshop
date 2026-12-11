@@ -1,5 +1,7 @@
 """Synthesis, fitting, mixing and muxing."""
 
+from itertools import pairwise
+
 from scenshop.domain.audio import TimelineClip
 from scenshop.domain.dubbing import SynthClip
 from scenshop.domain.errors import ErrorCode, ProviderError
@@ -106,7 +108,9 @@ class FitStage(PipelineStage):
         synth = ctx.providers.need(ctx.providers.synthesizer, "speech synthesis")
         stretcher = ctx.providers.need(ctx.providers.stretcher, "time stretching")
         translator = ctx.providers.need(ctx.providers.translator, "translation")
-        units = {u.id: u for u in ctx.out(Stage.SEGMENT, SegmentOutput).units}
+        ordered = sorted(ctx.out(Stage.SEGMENT, SegmentOutput).units, key=lambda u: u.start)
+        units = {u.id: u for u in ordered}
+        next_start = {a.id: b.start for a, b in pairwise(ordered)}
         translated = {t.unit_id: t for t in ctx.out(Stage.TRANSLATE, TranslateOutput).units}
         synthesized = ctx.out(Stage.SYNTHESIZE, SynthesizeOutput)
         target = ctx.request.target_lang
@@ -140,6 +144,7 @@ class FitStage(PipelineStage):
                 translated[unit.id].text,
                 clip,
                 FitDeps(synthesize=resynth, retranslate=shorten, stretch=stretch),
+                max_drift=max(next_start.get(unit.id, float("inf")) - unit.budget_end, 0.0),
             )
             results.append(outcome.result)
             if outcome.clip is not None:

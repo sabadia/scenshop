@@ -171,3 +171,48 @@ def test_assign_voices_cycles_and_honours_forced_voice() -> None:
     assert assign_voices([None], ["v1"], None) == {"speaker": "v1"}
     assert assign_voices(["A", "B"], ["v1"], "forced") == {"A": "forced", "B": "forced"}
     assert assign_voices(["A"], [], None) == {}
+
+
+# ---- fitting a whole timeline ----------------------------------------------
+
+
+@st.composite
+def timelines(draw: st.DrawFn) -> list[tuple[DubUnit, int]]:
+    """Consecutive speech segments with random gaps, and a translated text length for each."""
+    t, segments, lengths = 0.0, [], []
+    for i in range(draw(st.integers(1, 8))):
+        start = t + draw(st.floats(0.0, 3.0))
+        end = start + draw(st.floats(0.3, 6.0))
+        segments.append(seg(i, start, end))
+        lengths.append(draw(st.integers(3, 200)))
+        t = end
+    units = segment_transcript(Transcript(language="ja", segments=segments))
+    return list(zip(units, lengths, strict=True))
+
+
+@given(timelines(), st.floats(min_value=5.0, max_value=25.0))
+def test_fitted_clips_never_overlap_the_next_unit(
+    case: list[tuple[DubUnit, int]], cps: float
+) -> None:
+    starts = {a.id: b.start for (a, _), (b, _) in pairwise(case)}  # what FitStage passes
+    fitted: list[tuple[DubUnit, SynthClip]] = []
+    for u, length in case:
+        text = "x" * length
+        c = clip(len(text) / cps).model_copy(update={"unit_id": u.id})
+        slack = max(starts.get(u.id, float("inf")) - u.budget_end, 0.0)
+        out = fit_unit(u, text, c, deps(cps), max_drift=slack)
+        if out.clip is not None:
+            fitted.append((u, out.clip))
+    for (a, a_clip), (b, _) in pairwise(fitted):
+        assert a.start + a_clip.duration_s <= b.start + 1e-6, (a, a_clip.duration_s, b)
+
+
+def test_tolerated_drift_never_exceeds_the_free_time_before_the_next_unit() -> None:
+    u = unit(0.0, 2.0, 2.0)  # no borrowable gap: the next unit starts right at 2.0
+    out = fit_unit(u, "x" * 23, clip(2.3), deps(), max_drift=0.0)  # a stretch to 2.0 still fits
+    assert out.clip is not None
+    assert out.clip.duration_s <= 2.0 + 1e-6
+    hopeless = fit_unit(u, "x" * 30, clip(3.0), deps(), max_drift=0.0)  # 3.0/1.18 = 2.54 > 2.0
+    assert hopeless.result.strategy in {FitStrategy.RETRANSLATE, FitStrategy.KEEP_ORIGINAL}
+    if hopeless.clip is not None:
+        assert hopeless.clip.duration_s <= 2.0 + 1e-6
