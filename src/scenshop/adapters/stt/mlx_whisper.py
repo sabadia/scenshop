@@ -42,9 +42,10 @@ class MlxWhisperStt:
     def detect_language(self, audio: Path) -> LanguageDetection:
         self._mlx()  # raises a clear error when the extra is missing
         try:
-            import mlx.core as mx
-            from mlx_whisper import audio as mlx_audio
-            from mlx_whisper import load_models
+            hint = "pip install 'scenshop[mlx]'"
+            mx = import_optional("mlx.core", hint)
+            mlx_audio = import_optional("mlx_whisper.audio", hint)
+            load_models = import_optional("mlx_whisper.load_models", hint)
 
             if self._model is None:
                 self._model = load_models.load_model(self._repo)
