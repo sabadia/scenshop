@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a2638f-36b1-78df-bc8c-e7c6e2572df5
+status: draft
+created_at: '2026-12-11T05:24:19Z'
+updated_at: '2026-12-11T05:24:19Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: 'Keep music and effects in the dub: split the soundtrack into vocals and background with a local BS-Roformer model so transcription is cleaner and the background survives under the new voices'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/_optional.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/separate/__init__.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/adapters/separate/audio_separator.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/config/settings.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/stages/speech_stages.py
+  start_line: null
+  end_line: null
+- path: tests/adapters/test_separate.py
+  start_line: null
+  end_line: null
+- path: tests/adapters/test_separate_model.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
