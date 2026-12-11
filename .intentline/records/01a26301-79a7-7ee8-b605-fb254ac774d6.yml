@@ -1,0 +1,26 @@
+schema_version: 1
+id: 01a26301-79a7-7ee8-b605-fb254ac774d6
+status: draft
+created_at: '2026-12-11T02:49:30Z'
+updated_at: '2026-12-11T02:49:30Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: The repository is public so Actions minutes are free; restore macOS and Windows coverage on PRs
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: .github/workflows/ci.yml
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
