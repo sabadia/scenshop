@@ -281,3 +281,44 @@ def test_glossary_reaches_the_translator_and_invalidates_the_checkpoint(tmp_path
     )
     PipelineEngine().run(again)
     assert seen[-1] == {"sensei": "mentor"}  # a different glossary is a different translation
+
+
+def test_synthesis_cost_is_reported_without_any_text(tmp_path: Path) -> None:
+    from dataclasses import dataclass
+
+    from scenshop.adapters.fakes.providers import FakeSynthesizer
+    from scenshop.domain.cost import ProviderUsage
+
+    @dataclass
+    class Billed(FakeSynthesizer):
+        def usage(self) -> list[ProviderUsage]:
+            return [
+                ProviderUsage(
+                    provider=self.name, model="m", requests=3, characters=250, cost_usd=0.01
+                )
+            ]
+
+    providers = FakeProviders().providers()
+    providers.synthesizer = Billed(name="billed-tts")
+    ctx = make_ctx(
+        tmp_path, providers=providers, auto_confirm=True, outputs=OutputSelection(dub_audio=True)
+    )
+    PipelineEngine().run(ctx)
+    report = json.loads((tmp_path / "out" / "clip.report.json").read_text())
+    summary = report["synthesis"]
+    assert summary["provider"] == "billed-tts"
+    assert (summary["characters"], summary["cost_usd"]) == (250, 0.01)
+    assert summary["cost_is_estimate"] is True
+    assert summary["clips"] > 0
+    assert "line 0" not in json.dumps(report)
+
+
+def test_free_synthesizers_leave_no_synthesis_note(tmp_path: Path) -> None:
+    ctx = make_ctx(
+        tmp_path,
+        providers=FakeProviders().providers(),
+        auto_confirm=True,
+        outputs=OutputSelection(dub_audio=True),
+    )
+    PipelineEngine().run(ctx)
+    assert "synthesis" not in json.loads((tmp_path / "out" / "clip.report.json").read_text())

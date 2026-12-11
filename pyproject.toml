@@ -52,6 +52,8 @@ ollama = "scenshop.adapters.translate.factories:ollama"
 madlad400 = "scenshop.adapters.translate.madlad:MadladTranslator"
 rubberband = "scenshop.adapters.stretch.ffmpeg_stretch:rubberband"
 atempo = "scenshop.adapters.stretch.ffmpeg_stretch:atempo"
+kokoro = "scenshop.adapters.tts.kokoro:KokoroSynthesizer"
+elevenlabs-tts = "scenshop.adapters.tts.elevenlabs:ElevenLabsSynthesizer"
 
 [project.optional-dependencies]
 local-stt = [
@@ -64,6 +66,9 @@ local-mt = [
     "ctranslate2>=4",
     "huggingface-hub>=1",
     "sentencepiece>=0.2",
+]
+local-tts = [
+    "kokoro-onnx>=0.4",
 ]
 
 [dependency-groups]
