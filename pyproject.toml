@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scenshop"
-version = "1.0.0"
+version = "1.0.1"
 description = "AI video and audio dubbing engine with a CLI and a REST API."
 readme = "README.md"
 requires-python = ">=3.12"

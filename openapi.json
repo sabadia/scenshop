@@ -1718,7 +1718,7 @@
     "description": "Jobs run asynchronously; follow them with the SSE events endpoint.",
     "summary": "Detect, translate and dub video and audio.",
     "title": "Scenshop API",
-    "version": "1.0.0"
+    "version": "1.0.1"
   },
   "openapi": "3.1.0",
   "paths": {
