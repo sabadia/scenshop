@@ -1668,7 +1668,8 @@
         "properties": {
           "id": {
             "title": "Id",
-            "type": "string"
+            "type": "string",
+            "description": "Pass this as `voice` when creating a job."
           },
           "language": {
             "title": "Language",
@@ -1681,6 +1682,17 @@
           "provider": {
             "title": "Provider",
             "type": "string"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
           }
         },
         "required": [
@@ -3736,7 +3748,7 @@
         "operationId": "list_voices",
         "parameters": [
           {
-            "description": "Filter by language",
+            "description": "Only voices for this language code",
             "in": "query",
             "name": "lang",
             "required": false,
@@ -3749,7 +3761,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by language",
+              "description": "Only voices for this language code",
               "title": "Lang"
             }
           }
@@ -3835,10 +3847,11 @@
             "APIKeyHeader": []
           }
         ],
-        "summary": "Stock voices (populated when dubbing lands in v0.3)",
+        "summary": "Stock voices of the speech providers that are usable now",
         "tags": [
           "system"
-        ]
+        ],
+        "description": "Never downloads a model or calls a paid API: a provider that would have to is left out."
       }
     }
   }

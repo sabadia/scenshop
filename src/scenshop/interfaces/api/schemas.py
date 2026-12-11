@@ -49,10 +49,11 @@ class LanguageView(BaseModel):
 
 
 class VoiceView(BaseModel):
-    id: str
+    id: str = Field(description="Pass this as `voice` when creating a job.")
     name: str
     language: str
     provider: str
+    gender: str | None = None
 
 
 # ---- media ----------------------------------------------------------------------------------

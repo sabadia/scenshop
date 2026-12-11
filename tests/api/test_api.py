@@ -65,7 +65,7 @@ def test_health_is_open_and_system_endpoints_work(secured: TestClient) -> None:
     assert all(isinstance(v, bool) for v in system["keys"].values())  # presence only, no values
     languages = secured.get("/v1/languages").json()
     assert {"code": "ja", "name": "Japanese"} in languages
-    assert secured.get("/v1/voices").json() == []
+    assert secured.get("/v1/voices", params={"lang": "es"}).json()[0]["language"] == "es"
 
 
 def test_api_key_is_enforced_with_problem_json(secured: TestClient) -> None:

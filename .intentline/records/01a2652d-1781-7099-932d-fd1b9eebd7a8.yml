@@ -1,0 +1,32 @@
+schema_version: 1
+id: 01a2652d-1781-7099-932d-fd1b9eebd7a8
+status: draft
+created_at: '2026-12-11T12:56:23Z'
+updated_at: '2026-12-11T12:56:23Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Let clients discover the voice ids that the voice option accepts
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: src/scenshop/services/voices.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/api/routers/system.py
+  start_line: null
+  end_line: null
+- path: tests/services/test_voices.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
