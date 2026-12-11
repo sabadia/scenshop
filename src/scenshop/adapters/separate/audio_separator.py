@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from scenshop.adapters._optional import import_optional
+from scenshop.adapters._optional import import_optional, prepare_onnxruntime
 from scenshop.config.settings import Settings
 from scenshop.domain.audio import SeparationResult
 from scenshop.domain.errors import ErrorCode, ProviderError
@@ -79,6 +79,7 @@ class AudioSeparatorSeparator:
         return freed
 
     def _engine(self, out_dir: Path) -> Any:
+        prepare_onnxruntime()
         module = import_optional("audio_separator.separator", INSTALL_HINT)
         self._model_dir.mkdir(parents=True, exist_ok=True)
         engine = module.Separator(

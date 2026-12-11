@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from scenshop.adapters._optional import import_optional
+from scenshop.adapters._optional import import_optional, prepare_onnxruntime
 from scenshop.adapters.tts._common import alternate_genders, clean_text, write_float_wav
 from scenshop.config.settings import Settings
 from scenshop.domain.audio import VoiceInfo
@@ -159,6 +159,7 @@ class KokoroSynthesizer:
 
     def _load(self) -> Any:
         if self._engine is None:
+            prepare_onnxruntime()
             module = import_optional("kokoro_onnx", INSTALL_HINT)
             model, voices = ensure_model_files(self._dir)
             self._engine = module.Kokoro(str(model), str(voices))
