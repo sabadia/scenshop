@@ -47,6 +47,33 @@ are in the job's `report.json` (never any text). Useful settings (environment, p
 `MADLAD_MODEL_DIR` (see `docs/adr/0007-translation-providers-and-content-policy.md`).
 Adult-rated jobs (`--adult`) only use local translators unless you opt a cloud provider in.
 
+## REST API
+
+    scenshop serve                       # http://127.0.0.1:8765, docs at /docs
+    SCENSHOP_API__API_KEY=secret scenshop serve --host 0.0.0.0
+
+The server binds to loopback by default and **refuses to listen on any other interface without an
+API key** (sent as `X-API-Key`). Typical flow:
+
+1. `POST /v1/media` (multipart upload) returns a `media_id`.
+2. `POST /v1/jobs` with `{"media_id": ..., "outputs": {"subtitles": true}}` returns `202` and a job.
+3. `GET /v1/jobs/{id}/events` streams progress as server-sent events; reconnect with
+   `Last-Event-ID` to replay what you missed. If the language needs confirming, answer with
+   `POST /v1/jobs/{id}/confirm`.
+4. Download results from the `url` of each artifact (Range requests are supported).
+
+Errors are `application/problem+json` with a stable `code`; they never echo your input back.
+The contract is committed as [`openapi.json`](openapi.json), and CI proves a Dart client can be
+generated from it and compiles (`make dart-client`).
+
+### Docker
+
+    docker build -t scenshop .
+    docker run -p 8765:8765 -v scenshop-data:/data -e SCENSHOP_API__API_KEY=change-me scenshop
+
+The image is CPU-only, runs as a non-root user and keeps jobs, uploads and downloaded models in
+the `/data` volume. Set `SCENSHOP_FAKE_PROVIDERS=true` to try the API without any models or keys.
+
 ## Acceptable use
 Scenshop is a general-purpose media tool. You are responsible for the content
 you process. Use it only with media you have the right to process, and only

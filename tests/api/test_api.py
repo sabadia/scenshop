@@ -401,3 +401,15 @@ def test_operation_ids_are_unique_and_clean() -> None:
     assert len(ids) == len(set(ids))
     assert all(i.replace("_", "").isalnum() for i in ids)
     assert {"create_job", "stream_job_events", "upload_media"} <= set(ids)
+
+
+def test_openapi_has_no_non_empty_array_defaults() -> None:
+    """Dart generators emit them as `const [enumValue]`, which does not compile."""
+    schemas = generate()["components"]["schemas"]
+    offenders = [
+        f"{name}.{field}"
+        for name, schema in schemas.items()
+        for field, prop in schema.get("properties", {}).items()
+        if prop.get("type") == "array" and prop.get("default")
+    ]
+    assert offenders == []

@@ -1,0 +1,6 @@
+swagger_parser:
+  schema_path: ../../openapi.json
+  output_directory: lib/generated
+  generation:
+    http_client: retrofit
+    serializer: json_serializable

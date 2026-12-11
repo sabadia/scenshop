@@ -24,3 +24,7 @@ build/
 .DS_Store
 .idea/
 .vscode/
+
+# generated Dart client smoke output
+clients/dart_smoke/lib/generated/
+clients/dart_smoke/.dart_tool/
