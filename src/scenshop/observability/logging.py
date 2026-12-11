@@ -43,6 +43,7 @@ _STANDARD_ATTRS = set(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | 
     "taskName",
 }
 _state: dict[str, Any] = {}
+_instrumented: set[str] = set()  # library instrumentation is process-global: do it once
 
 
 class JsonFormatter(logging.Formatter):
@@ -63,6 +64,23 @@ class JsonFormatter(logging.Formatter):
         if record.exc_info:
             payload["exc"] = self.formatException(record.exc_info)
         return json.dumps(payload, default=str)
+
+
+class _NoExceptionDetails(logging.Filter):
+    """Keep tracebacks out of Logfire: log-record exceptions carry their message and causes.
+
+    Provider and validation errors can embed dialogue. The local JSON log keeps the full
+    traceback; Logfire gets the exception type and, via spans, a sanitized stack (see tracing.py).
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.exc_info:
+            exc_type = record.exc_info[0]
+            record.msg = f"{record.getMessage()} [{exc_type.__name__ if exc_type else 'error'}]"
+            record.args = None
+            record.exc_info = None
+            record.exc_text = None
+        return True
 
 
 def _level(name: str) -> int:
@@ -126,15 +144,34 @@ def setup(
         inspect_arguments=False,
         scrubbing=logfire.ScrubbingOptions(extra_patterns=SCRUB_PATTERNS),
     )
-    handlers.append(logfire.LogfireLoggingHandler(console_log=False))
+    remote = logfire.LogfireLoggingHandler(console_log=False)
+    remote.addFilter(_NoExceptionDetails())
+    handlers.append(remote)
     # LLM calls are traced for timing and token counts only: prompts and replies are the dialogue
     # (possibly adult content) and must never leave the machine (ADR 0005/0006).
     with contextlib.suppress(Exception):
         logfire.instrument_pydantic_ai(include_content=False, include_binary_content=False)
+    if settings.logging.logfire_enabled:
+        _instrument_clients(interface)
 
     for handler in handlers:
         root.addHandler(handler)
     _state.update(key=key, handlers=handlers)
+
+
+def _instrument_clients(interface: Interface) -> None:
+    """Outgoing HTTP calls as spans (URL, status, timing; never bodies or headers)."""
+    if "httpx" not in _instrumented:
+        _instrumented.add("httpx")
+        with contextlib.suppress(Exception):
+            logfire.instrument_httpx(capture_headers=False)
+    # the spans replace httpx's own "HTTP Request: ..." log lines
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    if interface == "api" and "system" not in _instrumented:
+        # one long-lived process: CPU, memory and thread metrics are useful
+        _instrumented.add("system")
+        with contextlib.suppress(Exception):
+            logfire.instrument_system_metrics()
 
 
 def reset() -> None:

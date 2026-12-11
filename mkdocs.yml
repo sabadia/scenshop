@@ -38,6 +38,7 @@ nav:
       - API stability policy: stability.md
   - Operations:
       - Security review: security-review.md
+      - Observability (Logfire): observability.md
       - Soak testing: soak.md
       - Benchmarks:
           - benchmarks/README.md

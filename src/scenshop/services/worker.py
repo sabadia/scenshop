@@ -8,6 +8,7 @@ Protocol (all messages are plain strings so nothing fancy crosses the process bo
 import logging
 import queue
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -17,9 +18,11 @@ from scenshop.domain.errors import CancelledError, ErrorCode, ErrorInfo, Scensho
 from scenshop.domain.events import JobFailed, ProgressEvent, StateChanged
 from scenshop.domain.jobs import CostEstimate, Job, JobState
 from scenshop.domain.language import LanguageCode, LanguageDetection, normalize_language
+from scenshop.domain.stages import Stage
 from scenshop.engine.cancel import CancelToken
 from scenshop.engine.context import StageContext
 from scenshop.engine.pipeline import PipelineEngine
+from scenshop.observability.tracing import flush, record_job, span
 from scenshop.ports.providers import Providers
 from scenshop.services.providers_factory import build_providers
 
@@ -82,46 +85,98 @@ def execute_job(
     cancel: CancelToken,
     providers_factory: Callable[[Settings, Job], Providers] | None = None,
 ) -> None:
-    """Run the pipeline and report the terminal state; never raises for expected failures."""
+    """Run the pipeline and report the terminal state; never raises for expected failures.
+
+    Telemetry is flushed *before* the terminal event goes out: the manager may stop this process
+    as soon as it sees the job end, and the failing span is the one worth keeping.
+    """
+    started = time.monotonic()
+    held: list[StageContext] = []
+    outcome = "failed"
+    terminal: list[ProgressEvent]
     try:
-        request = job.request
-        media = request.input_path
-        if media is None:
-            msg = "this job has no resolvable input file"
-            raise ScenshopError(msg, code=ErrorCode.INVALID_REQUEST)
-        if not media.is_file():
-            msg = f"input file not found: {media.name}"
-            raise ScenshopError(msg, code=ErrorCode.MEDIA_NOT_FOUND)
-        factory = providers_factory or (lambda s, j: build_providers(s, j.request))
-        providers = factory(settings, job)
-        work, out = job_dirs(settings, job.id)
-        ctx = StageContext(
-            job_id=job.id,
-            request=request,
-            media_path=media,
-            workdir=work,
-            outdir=out,
-            providers=providers,
-            sink=sink,
-            gate=gate,
-            cancel=cancel,
-            audit_dir=settings.data_dir / "audit",
-        )
-        PipelineEngine().run(ctx)
-        sink.emit(StateChanged(job_id=job.id, state=JobState.SUCCEEDED))
+        with span(
+            "job {job_id}",
+            job_id=str(job.id),
+            outputs="+".join(_wanted(job.request)),
+            target_lang=str(job.request.target_lang),
+        ):
+            _run(job, settings, sink, gate, cancel, providers_factory, held)
+        outcome = "succeeded"
+        terminal = [StateChanged(job_id=job.id, state=JobState.SUCCEEDED)]
     except CancelledError:
-        sink.emit(StateChanged(job_id=job.id, state=JobState.CANCELLED))
+        outcome = "cancelled"
+        terminal = [StateChanged(job_id=job.id, state=JobState.CANCELLED)]
     except ScenshopError as exc:
-        _fail(sink, job, exc.to_info())
+        terminal = _failed(job, exc.to_info())
     except Exception as exc:
         log.exception("job %s crashed", job.id)
         info = ErrorInfo(code=ErrorCode.INTERNAL, message=f"unexpected {type(exc).__name__}")
-        _fail(sink, job, info)
+        terminal = _failed(job, info)
+    ctx = held[0] if held else None
+    record_job(
+        outcome=outcome,
+        seconds=time.monotonic() - started,
+        cost_usd=sum(c.usd for c in ctx.cost_lines) if ctx else 0.0,
+        media_seconds=_media_seconds(ctx),
+    )
+    flush()
+    for event in terminal:
+        sink.emit(event)
 
 
-def _fail(sink: Any, job: Job, info: ErrorInfo) -> None:
-    sink.emit(JobFailed(job_id=job.id, error=info))
-    sink.emit(StateChanged(job_id=job.id, state=JobState.FAILED))
+def _run(
+    job: Job,
+    settings: Settings,
+    sink: QueueSink | Any,
+    gate: Any,
+    cancel: CancelToken,
+    providers_factory: Callable[[Settings, Job], Providers] | None,
+    held: list[StageContext],
+) -> None:
+    request = job.request
+    media = request.input_path
+    if media is None:
+        msg = "this job has no resolvable input file"
+        raise ScenshopError(msg, code=ErrorCode.INVALID_REQUEST)
+    if not media.is_file():
+        msg = f"input file not found: {media.name}"
+        raise ScenshopError(msg, code=ErrorCode.MEDIA_NOT_FOUND)
+    factory = providers_factory or (lambda s, j: build_providers(s, j.request))
+    providers = factory(settings, job)
+    work, out = job_dirs(settings, job.id)
+    ctx = StageContext(
+        job_id=job.id,
+        request=request,
+        media_path=media,
+        workdir=work,
+        outdir=out,
+        providers=providers,
+        sink=sink,
+        gate=gate,
+        cancel=cancel,
+        audit_dir=settings.data_dir / "audit",
+    )
+    held.append(ctx)
+    PipelineEngine().run(ctx)
+
+
+def _wanted(request: Any) -> list[str]:
+    outputs = request.outputs
+    return [n for n, on in (("subtitles", outputs.subtitles), ("dub", outputs.dub_audio)) if on]
+
+
+def _media_seconds(ctx: StageContext | None) -> float:
+    probe = ctx.outputs.get(Stage.PROBE) if ctx else None
+    media = getattr(probe, "media", None)
+    return float(getattr(media, "duration_s", None) or 0.0)
+
+
+def _failed(job: Job, info: ErrorInfo) -> list[ProgressEvent]:
+    return [
+        JobFailed(job_id=job.id, error=info),
+        StateChanged(job_id=job.id, state=JobState.FAILED),
+    ]
 
 
 def worker_main(
@@ -136,5 +191,8 @@ def worker_main(
     cancel = CancelToken()
     gate = ControlGate(cancel)
     threading.Thread(target=_control_loop, args=(control_q, cancel, gate), daemon=True).start()
-    with attach_trace(trace or {}):
-        execute_job(job, settings, QueueSink(event_q), gate, cancel)
+    try:
+        with attach_trace(trace or {}):
+            execute_job(job, settings, QueueSink(event_q), gate, cancel)
+    finally:
+        flush()  # spawned workers skip atexit hooks, so buffered spans would be lost

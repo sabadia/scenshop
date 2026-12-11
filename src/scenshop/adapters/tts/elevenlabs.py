@@ -71,6 +71,17 @@ FLASH_LANGUAGES = frozenset(
 )
 
 
+def _plan_blocks_cloning(response: httpx.Response) -> bool:
+    """True when the API says the subscription lacks cloning (matched on codes, never echoed)."""
+    if response.status_code not in {400, 401, 402}:
+        return False
+    try:
+        detail = response.json()["detail"]
+        return bool(detail["status"] == "can_not_use_instant_voice_cloning")
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
 class ElevenLabsSynthesizer:
     name = "elevenlabs-tts"
 
@@ -141,6 +152,9 @@ class ElevenLabsSynthesizer:
         )
         if response.status_code == 403:  # e.g. the sample matches a protected library voice
             msg = "elevenlabs refused to clone this voice"
+            raise ProviderError(msg, code=ErrorCode.CLONING_NOT_ALLOWED)
+        if _plan_blocks_cloning(response):  # a free plan answers HTTP 400, not 403
+            msg = "your ElevenLabs plan does not include instant voice cloning"
             raise ProviderError(msg, code=ErrorCode.CLONING_NOT_ALLOWED)
         self._check(response)
         try:

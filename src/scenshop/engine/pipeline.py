@@ -35,6 +35,7 @@ from scenshop.engine.stages.text_stages import (
     write_json,
 )
 from scenshop.engine.workspace import Workspace, chain_key, file_fingerprint
+from scenshop.observability.tracing import stage_span
 
 log = logging.getLogger(__name__)
 
@@ -133,7 +134,8 @@ class PipelineEngine:
         ctx._emit_progress(0.0, None)
         started = time.monotonic()
         try:
-            output = impl.run(ctx)
+            with stage_span(stage.value, index, total, str(ctx.job_id)):
+                output = impl.run(ctx)
         except CancelledError:
             raise
         except ScenshopError as exc:

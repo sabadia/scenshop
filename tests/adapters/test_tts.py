@@ -391,6 +391,37 @@ def test_a_blocked_clone_is_reported_as_a_cloning_refusal_without_the_response_b
     assert "SECRET" not in str(exc.value)
 
 
+def test_a_plan_without_cloning_is_a_clear_refusal_not_a_generic_failure(
+    settings: Settings, tmp_path: Path
+) -> None:
+    # What a free ElevenLabs account really answers (HTTP 400, not 403).
+    body = {
+        "detail": {
+            "type": "payment_required",
+            "code": "paid_plan_required",
+            "message": "Your subscription does not include instant voice cloning. SECRET",
+            "status": "can_not_use_instant_voice_cloning",
+        }
+    }
+    with pytest.raises(ProviderError) as exc:
+        eleven(lambda _r: httpx.Response(400, json=body), settings).clone_voice(
+            reference_clip(tmp_path), name="n"
+        )
+    assert exc.value.code is ErrorCode.CLONING_NOT_ALLOWED
+    assert "plan" in str(exc.value)
+    assert "SECRET" not in str(exc.value)
+
+
+def test_other_bad_requests_while_cloning_stay_generic_provider_failures(
+    settings: Settings, tmp_path: Path
+) -> None:
+    with pytest.raises(ProviderError) as exc:
+        eleven(lambda _r: httpx.Response(400, json={"detail": "nope"}), settings).clone_voice(
+            reference_clip(tmp_path), name="n"
+        )
+    assert exc.value.code is ErrorCode.PROVIDER_FAILED
+
+
 def test_a_voice_that_needs_verification_is_deleted_and_refused(
     settings: Settings, tmp_path: Path
 ) -> None:
