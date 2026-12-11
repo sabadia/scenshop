@@ -29,7 +29,20 @@ class FitOutcome:
     text: str
 
 
-def fit_unit(unit: DubUnit, text: str, clip: SynthClip, deps: FitDeps) -> FitOutcome:
+def fit_unit(
+    unit: DubUnit,
+    text: str,
+    clip: SynthClip,
+    deps: FitDeps,
+    *,
+    max_drift: float = MAX_DRIFT_S,
+) -> FitOutcome:
+    """Fit ``clip`` into ``unit``'s slot.
+
+    ``max_drift`` caps how far past the budget a clip may run. Callers pass the free time before
+    the next unit starts, so a tolerated overflow can never talk over the next line.
+    """
+    max_drift = min(max_drift, MAX_DRIFT_S)
     budget = unit.budget
     attempts = 1
     current = clip
@@ -47,7 +60,7 @@ def fit_unit(unit: DubUnit, text: str, clip: SynthClip, deps: FitDeps) -> FitOut
     duration = current.duration_s
     if duration <= unit.duration + EPSILON:
         return FitOutcome(current, _result(unit, FitStrategy.NONE, 1.0, current, attempts), text)
-    if duration <= budget + EPSILON:
+    if duration <= budget:
         strategy = FitStrategy.BORROW_GAP
         return FitOutcome(current, _result(unit, strategy, 1.0, current, attempts), text)
 
@@ -55,7 +68,7 @@ def fit_unit(unit: DubUnit, text: str, clip: SynthClip, deps: FitDeps) -> FitOut
     ratio = max(budget / duration, 1 / MAX_SPEEDUP)
     stretched_duration = duration * ratio
     drift = stretched_duration - budget
-    if drift > MAX_DRIFT_S:
+    if drift > max_drift + 1e-9:
         result = FitResult(
             unit_id=unit.id,
             strategy=FitStrategy.KEEP_ORIGINAL,
