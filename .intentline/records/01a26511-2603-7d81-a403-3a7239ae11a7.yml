@@ -1,0 +1,26 @@
+schema_version: 1
+id: 01a26511-2603-7d81-a403-3a7239ae11a7
+status: draft
+created_at: '2026-12-11T12:25:52Z'
+updated_at: '2026-12-11T12:25:52Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Let the automated release publish to PyPI through Trusted Publishing
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: .github/workflows/release-assets.yml
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
