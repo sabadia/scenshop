@@ -27,9 +27,10 @@ uv sync --extra local-stt --extra local-tts --extra separation
 scenshop models pull kokoro        # download model files ahead of time
 ```
 
-!!! note "PyPI"
-    The release workflow can publish to PyPI through Trusted Publishing, but that stays off until
-    the maintainer enables it. Until then, install from source or use one of the options below.
+!!! tip "PyPI"
+    Released versions are published to PyPI through Trusted Publishing, so
+    `pip install scenshop` (or `uv tool install scenshop`) installs the same wheel that is attached
+    to the GitHub release. Add the extras you need, for example `scenshop[local-stt,local-tts]`.
 
 ## Docker
 
