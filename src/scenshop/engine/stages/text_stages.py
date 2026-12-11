@@ -1,0 +1,122 @@
+"""Translation and subtitle output."""
+
+import json
+from pathlib import Path
+
+from scenshop.domain.errors import ErrorCode, ProviderError
+from scenshop.domain.events import ArtifactReady
+from scenshop.domain.jobs import Artifact, ArtifactKind, SubtitleFormat
+from scenshop.domain.stage_outputs import (
+    DetectOutput,
+    SegmentOutput,
+    StageOutput,
+    SubtitlesOutput,
+    TranslateOutput,
+)
+from scenshop.domain.stages import Stage
+from scenshop.engine.context import StageContext
+from scenshop.engine.rates import char_budget
+from scenshop.engine.stage import PipelineStage
+from scenshop.engine.subtitles import build_cues, format_srt, format_vtt
+
+_MIME = {SubtitleFormat.SRT: "application/x-subrip", SubtitleFormat.VTT: "text/vtt"}
+
+
+def output_stem(ctx: StageContext) -> str:
+    return ctx.media_path.stem
+
+
+def make_artifact(
+    ctx: StageContext, *, id_: str, kind: ArtifactKind, path: Path, mime: str, language: str | None
+) -> Artifact:
+    return Artifact(
+        id=id_,
+        kind=kind,
+        filename=path.name,
+        path=path,
+        mime_type=mime,
+        language=language,
+        size_bytes=path.stat().st_size,
+    )
+
+
+class TranslateStage(PipelineStage):
+    name = Stage.TRANSLATE
+    output_type = TranslateOutput
+    weight = 6.0
+
+    def cache_key(self, ctx: StageContext) -> str:
+        r = ctx.request
+        tr = ctx.providers.translator.name if ctx.providers.translator else ""
+        return f"{tr}|{r.target_lang}|{r.outputs.dub_audio}|{r.content_rating}"
+
+    def run(self, ctx: StageContext) -> StageOutput:
+        translator = ctx.providers.need(ctx.providers.translator, "translation")
+        units = ctx.out(Stage.SEGMENT, SegmentOutput).units
+        source = ctx.out(Stage.DETECT_LANGUAGE, DetectOutput).source_lang
+        target = ctx.request.target_lang
+        budgets = (
+            {u.id: char_budget(u.budget, target) for u in units}
+            if ctx.request.outputs.dub_audio
+            else None
+        )
+        translated = translator.translate(
+            units,
+            source=source,
+            target=target,
+            rating=ctx.rating,
+            max_chars=budgets,
+            progress=ctx.progress,
+        )
+        if [t.unit_id for t in translated] != [u.id for u in units]:
+            msg = "translator returned a different set of units than it was given"
+            raise ProviderError(msg, code=ErrorCode.PROVIDER_FAILED)
+        ctx.progress(1.0)
+        return TranslateOutput(units=translated)
+
+
+class SubtitlesStage(PipelineStage):
+    name = Stage.SUBTITLES
+    output_type = SubtitlesOutput
+    weight = 1.0
+
+    def cache_key(self, ctx: StageContext) -> str:
+        return ",".join(sorted(f.value for f in ctx.request.subtitle_formats))
+
+    def run(self, ctx: StageContext) -> StageOutput:
+        segments = ctx.out(Stage.SEGMENT, SegmentOutput).units
+        translated = {t.unit_id: t for t in ctx.out(Stage.TRANSLATE, TranslateOutput).units}
+        items = []
+        for unit in segments:
+            t = translated[unit.id]
+            # a refused unit keeps its original wording rather than being dropped or reworded
+            text = unit.text if t.refused else t.text
+            items.append((unit.start, unit.end, text))
+        cues = build_cues(items)
+        target = ctx.request.target_lang
+        artifacts: list[Artifact] = []
+        for fmt in ctx.request.subtitle_formats:
+            path = ctx.outdir / f"{output_stem(ctx)}.{target}.{fmt.value}"
+            body = format_srt(cues) if fmt is SubtitleFormat.SRT else format_vtt(cues)
+            path.write_text(body, encoding="utf-8")
+            artifacts.append(
+                make_artifact(
+                    ctx,
+                    id_=f"subtitles-{fmt.value}",
+                    kind=ArtifactKind.SUBTITLES,
+                    path=path,
+                    mime=_MIME[fmt],
+                    language=target,
+                )
+            )
+        ctx.progress(1.0)
+        return SubtitlesOutput(artifacts=artifacts, files=[a.path for a in artifacts])
+
+
+def emit_artifacts(ctx: StageContext, artifacts: list[Artifact]) -> None:
+    for artifact in artifacts:
+        ctx.sink.emit(ArtifactReady(job_id=ctx.job_id, artifact=artifact))
+
+
+def write_json(path: Path, data: object) -> None:
+    path.write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")
