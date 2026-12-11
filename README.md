@@ -67,6 +67,10 @@ next line. The mix is ducked under the new voice, normalised to -16 LUFS and re-
 - **Speakers:** pyannote community-1 gives each speaker their own voice. The weights are gated:
   accept the model conditions on Hugging Face and set `HF_TOKEN`. Override with
   `SCENSHOP_DIARIZATION_MODEL`.
+- **Models:** `scenshop models ls` shows what is on disk, `scenshop models pull kokoro` (or
+  `faster-whisper`, `audio-separator`) downloads and verifies a provider's files ahead of time,
+  and `scenshop models rm <provider>` frees the space. Files you supplied yourself (for example via
+  `SCENSHOP_KOKORO_MODEL_DIR`) are never deleted.
 - **Time stretching** uses ffmpeg's `rubberband` filter or the `rubberband` CLI when present and
   `atempo` otherwise (`scenshop doctor` shows which).
 

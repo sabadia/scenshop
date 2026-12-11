@@ -5,6 +5,7 @@ into the models directory.
 """
 
 import logging
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,7 @@ from scenshop.config.settings import Settings
 from scenshop.domain.audio import SeparationResult
 from scenshop.domain.errors import ErrorCode, ProviderError
 from scenshop.domain.hardware import HardwareProfile
+from scenshop.domain.models import ModelInfo
 from scenshop.ports.speech import ProgressFn
 
 MODEL = "model_bs_roformer_ep_317_sdr_12.9755.ckpt"
@@ -40,6 +42,41 @@ class AudioSeparatorSeparator:
     def __init__(self, *, settings: Settings, hardware: HardwareProfile) -> None:
         self._model = settings.separation_model or MODEL
         self._model_dir = settings.models_dir / "separation"
+
+    # ---- model manager (ModelManaged) ----
+    def _files(self) -> list[Path]:
+        stem = Path(self._model).stem
+        if not self._model_dir.is_dir():
+            return []
+        return sorted(p for p in self._model_dir.iterdir() if p.is_file() and p.stem == stem)
+
+    def models(self) -> list[ModelInfo]:
+        files = self._files()
+        weights = self._model_dir / self._model
+        return [
+            ModelInfo(
+                provider=self.name,
+                name=self._model,
+                path=weights,
+                installed=weights.is_file(),
+                size_bytes=sum(f.stat().st_size for f in files),
+                license="MIT",
+            )
+        ]
+
+    def pull(self, progress: ProgressFn) -> list[ModelInfo]:
+        progress(0.0, "downloading the separation model")
+        with tempfile.TemporaryDirectory() as scratch:
+            self._engine(Path(scratch))  # loading a model downloads it when it is missing
+        progress(1.0, None)
+        return self.models()
+
+    def remove(self) -> int:
+        freed = 0
+        for f in self._files():
+            freed += f.stat().st_size
+            f.unlink()
+        return freed
 
     def _engine(self, out_dir: Path) -> Any:
         module = import_optional("audio_separator.separator", INSTALL_HINT)
