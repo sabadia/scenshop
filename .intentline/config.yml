@@ -3,19 +3,23 @@
 # overrides the same key in each user's ~/.config/intentline/config.yml.
 schema_version: 1
 
-# check:
-#   enabled: false
-#   min_lines: 30
-#   ignore:
-#   - uv.lock
-#   - package-lock.json
-#   - pnpm-lock.yaml
-#   - '*.lock'
-#   - .intentline/**
-#   - schema/**
-#   - '*generated*'
-# hooks:
-#   trailer: true
-#   check: false
+check:
+  enabled: true
+  min_lines: 30
+  ignore:
+  - uv.lock
+  - package-lock.json
+  - pnpm-lock.yaml
+  - '*.lock'
+  - .intentline/**
+  - schema/**
+  - '*generated*'
+  - CHANGELOG.md
+  - .release-please-manifest.json
+  - openapi.json
+  - docs/benchmarks/**
+hooks:
+  trailer: true
+  check: true
 # capture:
 #   default_author_name: null

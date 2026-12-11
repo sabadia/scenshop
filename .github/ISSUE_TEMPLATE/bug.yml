@@ -1,0 +1,23 @@
+name: Bug
+description: Something is broken
+title: "fix: "
+labels: ["type:fix"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened vs. what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Do NOT attach media or transcripts you would not want stored in an issue. Use a synthetic clip.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: "`scenshop doctor` output"
+      render: text
