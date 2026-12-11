@@ -49,8 +49,6 @@ jobs:
           - { name: windows-x64, os: windows-latest, exe: scenshop.exe }
     permissions:
       contents: read
-      id-token: write
-      attestations: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -75,20 +73,69 @@ jobs:
           print(name + ".zip")
           PY
           ls -la ./*.zip
-      - uses: actions/attest-build-provenance@v4
-        if: ${{ inputs.publish }}
-        with:
-          subject-path: scenshop-*.zip
       - uses: actions/upload-artifact@v7
         with:
           name: bundle-${{ matrix.name }}
           path: scenshop-*.zip
           if-no-files-found: error
-      - name: Attach to the GitHub Release
-        if: ${{ inputs.publish }}
-        shell: bash
+
+  # Releasing and attesting are separate jobs: the build runs with read-only rights, and a Sigstore
+  # outage in `attest` never keeps the bundles off the release (re-run just that job).
+  publish:
+    name: Attach to the GitHub Release
+    needs: bundle
+    if: ${{ inputs.publish }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: bundle-*
+          merge-multiple: true
+          path: bundles
+      - name: Upload
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag }}
-        run: gh release upload "$TAG" scenshop-*.zip --clobber
+        run: |
+          ls -la bundles
+          gh release upload "$TAG" bundles/scenshop-*.zip --clobber
+
+  attest:
+    name: Build provenance
+    needs: bundle
+    if: ${{ inputs.publish }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: bundle-*
+          merge-multiple: true
+          path: bundles
+      - uses: actions/attest-build-provenance@v4
+        id: attest1
+        continue-on-error: true
+        with:
+          subject-path: bundles/scenshop-*.zip
+      - name: Wait before retrying
+        if: ${{ steps.attest1.outcome == 'failure' }}
+        run: sleep 45
+      - uses: actions/attest-build-provenance@v4
+        id: attest2
+        if: ${{ steps.attest1.outcome == 'failure' }}
+        continue-on-error: true
+        with:
+          subject-path: bundles/scenshop-*.zip
+      - name: Wait before the last attempt
+        if: ${{ steps.attest2.outcome == 'failure' }}
+        run: sleep 90
+      - uses: actions/attest-build-provenance@v4
+        if: ${{ steps.attest2.outcome == 'failure' }}
+        with:
+          subject-path: bundles/scenshop-*.zip

@@ -62,7 +62,7 @@ jobs:
         id: meta
         run: |
           version="${TAG##*v}"
-          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+'; then
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
             echo "cannot read a version from tag '$TAG'" >&2
             exit 1
           fi
@@ -106,11 +106,43 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.flavor }}
       - uses: sigstore/cosign-installer@v4.1.4
         if: inputs.push
+      # The public Sigstore services (Rekor, Fulcio) fail now and then, so signing and attesting
+      # retry a few times before failing the job. The image is already pushed at this point.
       - name: Sign the image (keyless)
         if: inputs.push
-        run: cosign sign --yes "${{ steps.meta.outputs.image }}@${{ steps.build.outputs.digest }}"
+        env:
+          REF: ${{ steps.meta.outputs.image }}@${{ steps.build.outputs.digest }}
+        run: |
+          for attempt in 1 2 3 4; do
+            cosign sign --yes "$REF" && exit 0
+            echo "signing attempt $attempt failed" >&2
+            sleep $((attempt * 20))
+          done
+          exit 1
       - uses: actions/attest-build-provenance@v4
+        id: attest1
         if: inputs.push
+        continue-on-error: true
+        with:
+          subject-name: ${{ steps.meta.outputs.image }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: Wait before retrying the attestation
+        if: ${{ inputs.push && steps.attest1.outcome == 'failure' }}
+        run: sleep 45
+      - uses: actions/attest-build-provenance@v4
+        id: attest2
+        if: ${{ inputs.push && steps.attest1.outcome == 'failure' }}
+        continue-on-error: true
+        with:
+          subject-name: ${{ steps.meta.outputs.image }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: Wait before the last attempt
+        if: ${{ inputs.push && steps.attest2.outcome == 'failure' }}
+        run: sleep 90
+      - uses: actions/attest-build-provenance@v4
+        if: ${{ inputs.push && steps.attest2.outcome == 'failure' }}
         with:
           subject-name: ${{ steps.meta.outputs.image }}
           subject-digest: ${{ steps.build.outputs.digest }}
