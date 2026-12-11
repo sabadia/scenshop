@@ -11,3 +11,5 @@ Superseding a decision means adding a new ADR and marking the old one `Supersede
 | [0004](0004-sync-strategy.md) | Sync via length-budgeted translation, then time-stretch | Accepted |
 | [0005](0005-logging-and-privacy.md) | Logfire-based observability that never carries content | Accepted |
 | [0006](0006-adult-content-and-cloning-policy.md) | Content rating, provider routing and cloning policy | Accepted |
+| [0007](0007-translation-providers-and-content-policy.md) | Translation providers and vendor content policy | Accepted |
+| [0008](0008-speech-recognition-spikes.md) | Spikes: Parakeet, whisper.cpp, content-rating classifier | Accepted |
