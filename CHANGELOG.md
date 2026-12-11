@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.1.0...scenshop-v0.2.0) (2026-12-11)
+
+
+### Features
+
+* **api:** add CPU Docker image and Dart client CI check ([#77](https://github.com/sabadia/scenshop/issues/77)) ([9321c14](https://github.com/sabadia/scenshop/commit/9321c1421851d25265858e216a72a318c7471358681cb46794673f0466cfe65a))
+* **api:** add REST API v1 with media upload, jobs lifecycle, SSE events and serve command ([#75](https://github.com/sabadia/scenshop/issues/75)) ([cfba5f9](https://github.com/sabadia/scenshop/commit/cfba5f9cf639e758e4f9dac7170b9102f85f7205baeead7b140f6cd5831cb837))
+
 ## 0.1.0 (2026-12-11)
 
 
