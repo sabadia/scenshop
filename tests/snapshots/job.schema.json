@@ -218,6 +218,11 @@
           "default": null,
           "title": "Source Lang"
         },
+        "source_subtitles": {
+          "default": false,
+          "title": "Source Subtitles",
+          "type": "boolean"
+        },
         "subtitle_formats": {
           "default": [
             "srt"

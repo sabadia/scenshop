@@ -220,3 +220,14 @@ def test_no_audio_stream_is_a_clear_error(tmp_path: Path) -> None:
     with pytest.raises(ScenshopError) as exc:
         PipelineEngine().run(ctx)
     assert exc.value.code == ErrorCode.NO_AUDIO_STREAM
+
+
+def test_source_subtitles_are_written_in_the_detected_language(tmp_path: Path) -> None:
+    ctx = make_ctx(tmp_path, auto_confirm=True, source_subtitles=True)
+    artifacts = PipelineEngine().run(ctx)
+    names = {a.filename for a in artifacts}
+    assert {"clip.en.srt", "clip.ja.srt"} <= names
+    assert "line 0" in (tmp_path / "out" / "clip.ja.srt").read_text()  # original wording
+    assert "[en] line 0" in (tmp_path / "out" / "clip.en.srt").read_text()
+    languages = {a.language for a in artifacts if a.kind is ArtifactKind.SUBTITLES}
+    assert languages == {"en", "ja"}

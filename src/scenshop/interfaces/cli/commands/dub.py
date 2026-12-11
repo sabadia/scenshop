@@ -100,6 +100,9 @@ def dub(
             "--embed/--no-embed", help="Add subtitles to the output video as a soft track."
         ),
     ] = True,
+    source_subs: Annotated[
+        bool, typer.Option("--source-subs", help="Also write subtitles in the source language.")
+    ] = False,
     adult: Annotated[
         bool,
         typer.Option(
@@ -136,6 +139,7 @@ def dub(
         keep_original_audio=keep_original,
         subtitle_formats=[SubtitleFormat(f.strip()) for f in subs_format.split(",") if f.strip()],
         embed_subtitles=embed,
+        source_subtitles=source_subs,
         content_rating=ContentRating.ADULT if adult else state.settings.content.default_rating,
         profile=profile,
         providers=ProviderOverrides(stt=stt, translation=translator, tts=tts),

@@ -142,7 +142,9 @@ class FakeStt:
         return LanguageDetection(
             language=self.language,
             confidence=self.confidence,
-            alternatives=[LanguageScore(language="ko", probability=round(1 - self.confidence, 4))],
+            alternatives=[
+                LanguageScore(language="ko", probability=round((1 - self.confidence) / 2, 4))
+            ],
             provider=self.name,
         )
 
