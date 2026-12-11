@@ -2,6 +2,15 @@
 
 Scenshop needs Python 3.12 or newer and `ffmpeg` on the path (the Docker image has both).
 
+## From PyPI
+
+```sh
+uv tool install "scenshop[local-stt,local-tts,separation,diarization]"   # or: pipx install ...
+scenshop doctor
+```
+
+Drop the extras you do not need. With no extras you get the CLI, the REST API and the cloud providers.
+
 ## From source with uv
 
 ```sh
@@ -15,7 +24,7 @@ Heavy features are optional extras, so a small install stays small:
 
 | Extra | Adds |
 |---|---|
-| `local-stt` | faster-whisper speech recognition (CPU and CUDA) |
+| `local-stt` | faster-whisper speech recognition (CPU and CUDA). WhisperX is used instead if you also install the `whisperx` package, which is in no extra |
 | `mlx` | mlx-whisper on Apple silicon |
 | `local-mt` | local machine translation (CTranslate2, MADLAD) |
 | `local-tts` | Kokoro text to speech |

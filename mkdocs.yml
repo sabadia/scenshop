@@ -24,18 +24,48 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
 
 nav:
   - Home: index.md
-  - Guide:
+  - Start here:
+      - Getting started: getting-started.md
       - Install: install.md
+      - FAQ: faq.md
+      - Troubleshooting: troubleshooting.md
+  - Concepts:
+      - How it works: concepts/how-it-works.md
+      - Providers and profiles: concepts/providers.md
+      - Content, privacy and safety: concepts/content-and-privacy.md
+  - Guides:
       - Using the CLI: cli.md
+      - Translated subtitles: guides/subtitles.md
+      - Dubbed audio: guides/dubbing.md
+      - Editing and re-rendering: guides/editing.md
+      - Voice cloning: guides/voice-cloning.md
+      - Jobs: guides/jobs.md
+      - Models: guides/models.md
+      - Docker, GPU and Podman: guides/docker-gpu.md
       - Using the REST API: api.md
   - Reference:
       - CLI reference: reference/cli.md
       - REST API reference: reference/api.md
+      - Configuration: reference/configuration.md
+      - Error codes: reference/errors.md
+      - Events: reference/events.md
+      - Job report: reference/report.md
+      - Files and data directory: reference/files.md
       - API stability policy: stability.md
+  - Development:
+      - Contributing: development/contributing.md
+      - Architecture: development/architecture.md
+      - Testing: development/testing.md
+      - Adding a provider: development/adding-a-provider.md
+      - Releases and CI: development/releasing.md
   - Operations:
       - Security review: security-review.md
       - Observability (Logfire): observability.md
