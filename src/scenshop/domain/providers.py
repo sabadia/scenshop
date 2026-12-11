@@ -35,6 +35,8 @@ class ProviderInfo(BaseModel, frozen=True):
     allows_explicit_content: bool = False
     supports_cloning: bool = False
     languages: frozenset[str] | None = None  # None = broad/all
+    usd_per_audio_hour: float | None = None  # cloud STT list price, for estimates only
+    usd_per_1k_chars: float | None = None  # cloud TTS list price, for estimates only
     notes: str = ""
 
 
@@ -112,6 +114,7 @@ CATALOG: tuple[ProviderInfo, ...] = (
         license="Commercial API",
         requires_keys=("groq_api_key",),
         python_modules=("httpx",),
+        usd_per_audio_hour=0.04,
         notes="about $0.04/hour of audio",
     ),
     ProviderInfo(
@@ -122,6 +125,7 @@ CATALOG: tuple[ProviderInfo, ...] = (
         license="Commercial API",
         requires_keys=("elevenlabs_api_key",),
         python_modules=("httpx",),
+        usd_per_audio_hour=0.20,
         notes="about $0.20/hour of audio",
     ),
     # --- diarization ---
@@ -228,6 +232,7 @@ CATALOG: tuple[ProviderInfo, ...] = (
         requires_keys=("elevenlabs_api_key",),
         python_modules=("httpx",),
         supports_cloning=True,
+        usd_per_1k_chars=0.04,
         notes="about $0.04 per 1K characters",
     ),
     ProviderInfo(
@@ -238,6 +243,7 @@ CATALOG: tuple[ProviderInfo, ...] = (
         license="Commercial API",
         requires_keys=("google_api_key",),
         python_modules=("httpx",),
+        usd_per_1k_chars=0.03,
         notes="$30 per 1M characters",
     ),
     # --- time stretching (always available fallback: atempo) ---

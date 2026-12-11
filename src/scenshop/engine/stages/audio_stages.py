@@ -20,6 +20,7 @@ from scenshop.domain.stage_outputs import (
     TranslateOutput,
 )
 from scenshop.domain.stages import Stage
+from scenshop.engine.budget import enforce_spent
 from scenshop.engine.context import StageContext
 from scenshop.engine.fitting import FitDeps, fit_unit
 from scenshop.engine.stage import PipelineStage
@@ -81,6 +82,7 @@ class SynthesizeStage(PipelineStage):
                     unit_id=unit.id,
                 )
             )
+            enforce_spent(ctx)  # stop at the cost limit, not after the whole job
             ctx.progress((i + 1) / len(todo))
         if isinstance(synth, UsageReporting):  # metadata only: never any text
             usage = synth.usage()

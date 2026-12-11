@@ -13,6 +13,7 @@ from scenshop.domain.errors import ErrorCode, ScenshopError
 from scenshop.domain.jobs import (
     ArtifactKind,
     ContentRating,
+    CostEstimate,
     DubRequest,
     Job,
     OutputSelection,
@@ -26,14 +27,22 @@ from scenshop.interfaces.cli.progress import Ask, follow, raise_for_job
 from scenshop.interfaces.cli.state import get_state
 
 
+def _cost_summary(cost: CostEstimate) -> str:
+    if not cost.lines:
+        return "Estimated cost: [bold]$0.00[/bold] (local providers)"
+    parts = ", ".join(f"{line.provider} ${line.usd:.4f}" for line in cost.lines)
+    return f"Estimated cost: [bold]~${cost.total_usd:.4f}[/bold] ({parts})"
+
+
 def _ask_language(console: Console) -> Ask:
-    def ask(detection: LanguageDetection) -> str | None:
+    def ask(detection: LanguageDetection, cost: CostEstimate) -> str | None:
         console.print(
             f"Detected language: [bold]{detection.language}[/bold] "
             f"({detection.confidence:.0%} confidence)"
         )
         for alt in detection.alternatives[:3]:
             console.print(f"  also possible: {alt.language} ({alt.probability:.0%})")
+        console.print(_cost_summary(cost))
         answer = typer.prompt(
             "Source language [Enter = accept, a code to override, n = abort]", default=""
         ).strip()

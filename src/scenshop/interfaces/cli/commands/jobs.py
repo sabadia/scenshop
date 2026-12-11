@@ -117,7 +117,7 @@ def resume(
     job_uuid = resolve_job_id(manager, job_id)
     console = Console()
     manager.resume(job_uuid)
-    final = follow(manager, job_uuid, console, lambda d: "")  # already confirmed on first run
+    final = follow(manager, job_uuid, console, lambda d, c: "")  # already confirmed on first run
     raise_for_job(final)
     request_input = final.request.input_path
     deliver(final, output or (request_input.parent if request_input else Path.cwd()), console)
