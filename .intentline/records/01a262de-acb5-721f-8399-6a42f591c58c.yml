@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a262de-acb5-721f-8399-6a42f591c58c
+status: draft
+created_at: '2026-12-11T02:11:30Z'
+updated_at: '2026-12-11T02:11:30Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: 'Make the process self-enforcing: contributors and CI must link a why-record to large changes, and releases/dependency updates are automated'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: .github/CODEOWNERS
+  start_line: null
+  end_line: null
+- path: .github/ISSUE_TEMPLATE/bug.yml
+  start_line: null
+  end_line: null
+- path: .github/ISSUE_TEMPLATE/config.yml
+  start_line: null
+  end_line: null
+- path: .github/ISSUE_TEMPLATE/feature.yml
+  start_line: null
+  end_line: null
+- path: .github/ISSUE_TEMPLATE/spike.yml
+  start_line: null
+  end_line: null
+- path: .github/ISSUE_TEMPLATE/task.yml
+  start_line: null
+  end_line: null
+- path: .github/dependabot.yml
+  start_line: null
+  end_line: null
+- path: .github/pull_request_template.md
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
