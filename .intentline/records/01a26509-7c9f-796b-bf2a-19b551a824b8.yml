@@ -1,0 +1,26 @@
+schema_version: 1
+id: 01a26509-7c9f-796b-bf2a-19b551a824b8
+status: draft
+created_at: '2026-12-11T12:17:30Z'
+updated_at: '2026-12-11T12:17:30Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Return release-please to normal version bumps after 1.0.0
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: release-please-config.json
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
