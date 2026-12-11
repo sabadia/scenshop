@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 from scenshop.domain.errors import ErrorCode, ProviderError
 from scenshop.domain.events import ArtifactReady
@@ -18,6 +19,7 @@ from scenshop.engine.context import StageContext
 from scenshop.engine.rates import char_budget
 from scenshop.engine.stage import PipelineStage
 from scenshop.engine.subtitles import build_cues, format_srt, format_vtt
+from scenshop.ports.translate import UsageReporting
 
 _MIME = {SubtitleFormat.SRT: "application/x-subrip", SubtitleFormat.VTT: "text/vtt"}
 
@@ -48,7 +50,8 @@ class TranslateStage(PipelineStage):
     def cache_key(self, ctx: StageContext) -> str:
         r = ctx.request
         tr = ctx.providers.translator.name if ctx.providers.translator else ""
-        return f"{tr}|{r.target_lang}|{r.outputs.dub_audio}|{r.content_rating}"
+        glossary = json.dumps(r.glossary, sort_keys=True)
+        return f"{tr}|{r.target_lang}|{r.outputs.dub_audio}|{r.content_rating}|{glossary}"
 
     def run(self, ctx: StageContext) -> StageOutput:
         translator = ctx.providers.need(ctx.providers.translator, "translation")
@@ -67,11 +70,23 @@ class TranslateStage(PipelineStage):
             rating=ctx.rating,
             max_chars=budgets,
             progress=ctx.progress,
+            glossary=ctx.request.glossary or None,
         )
         if [t.unit_id for t in translated] != [u.id for u in units]:
             msg = "translator returned a different set of units than it was given"
             raise ProviderError(msg, code=ErrorCode.PROVIDER_FAILED)
         ctx.progress(1.0)
+        summary: dict[str, Any] = {
+            "provider": translator.name,
+            "units": len(translated),
+            "refused_units": sum(t.refused for t in translated),
+        }
+        if isinstance(translator, UsageReporting):
+            usage = translator.usage()
+            summary["usage"] = [u.model_dump(mode="json") for u in usage]
+            summary["cost_usd"] = round(sum(u.cost_usd or 0.0 for u in usage), 6)
+        summary.update(getattr(translator, "notes", {}))
+        ctx.notes["translation"] = summary  # metadata only: never any text
         return TranslateOutput(units=translated)
 
 

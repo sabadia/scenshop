@@ -5,13 +5,22 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from scenshop.config.settings import Settings
-from scenshop.domain.errors import ErrorCode, ScenshopError
+from scenshop.domain.errors import ErrorCode, ProviderError, ScenshopError
+from scenshop.domain.hardware import HardwareProfile
 from scenshop.domain.jobs import DubRequest, OutputSelection
-from scenshop.domain.providers import ProviderKind
-from scenshop.hardware.selection import Context, module_exists, require_resolution, resolve
+from scenshop.domain.providers import BY_NAME, ProviderKind
+from scenshop.hardware.selection import (
+    Context,
+    ProviderChoice,
+    module_exists,
+    require_resolution,
+    resolve,
+)
 from scenshop.ports.providers import Providers
 from scenshop.ports.speech import SpeechToText
 from scenshop.services.registry import load_provider
+from scenshop.translate.chain import ChainTranslator, Member
+from scenshop.translate.ledger import CostLedger
 
 if TYPE_CHECKING:
     from scenshop.services.container import Container
@@ -61,6 +70,8 @@ def build_providers(
         choice = resolution.choices.get(kind)
         if choice is None or (only is not None and kind not in only):
             return None
+        if kind is ProviderKind.TRANSLATION:
+            return _translator_chain(choice, settings, hardware, request.max_cost_usd)
         return load_provider(choice.name)(settings=settings, hardware=hardware)
 
     return Providers(
@@ -83,3 +94,23 @@ def build_stt(settings: Settings, container: "Container | None" = None) -> Speec
     )
     providers = build_providers(settings, probe, container, only=frozenset({ProviderKind.STT}))
     return providers.need(providers.stt, "speech-to-text")
+
+
+def _translator_chain(
+    choice: ProviderChoice,
+    settings: Settings,
+    hardware: HardwareProfile,
+    max_cost_usd: float | None,
+) -> ChainTranslator:
+    """The chosen translator first, then every permitted fallback that can be constructed."""
+    members: list[Member] = []
+    for position, name in enumerate([choice.name, *choice.fallbacks]):
+        try:
+            translator = load_provider(name)(settings=settings, hardware=hardware)
+        except ProviderError:
+            if position == 0:
+                raise
+            continue  # a fallback that is not configured is simply not in the chain
+        info = BY_NAME[name]
+        members.append(Member(translator, info.allows_explicit_content, info.local))
+    return ChainTranslator(members, CostLedger(max_cost_usd))

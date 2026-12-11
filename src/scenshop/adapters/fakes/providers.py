@@ -209,6 +209,7 @@ class FakeTranslator:
         rating: ContentRating,
         max_chars: Mapping[int, int] | None,
         progress: ProgressFn,
+        glossary: Mapping[str, str] | None = None,
     ) -> list[TranslatedUnit]:
         _fail("translate")
         _ticks(progress)

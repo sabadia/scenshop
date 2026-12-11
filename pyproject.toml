@@ -26,6 +26,7 @@ dependencies = [
   "platformdirs>=4.14.10",
   "psutil>=7.2.2",
   "pydantic>=2.11",
+  "pydantic-ai-slim[anthropic,google]>=2.80",
   "pydantic-settings>=2.16.4",
   "rich>=15.0.0",
   "typer>=0.15",
@@ -41,6 +42,10 @@ faster-whisper = "scenshop.adapters.stt.faster_whisper:FasterWhisperStt"
 mlx-whisper = "scenshop.adapters.stt.mlx_whisper:MlxWhisperStt"
 whisperx = "scenshop.adapters.stt.whisperx:WhisperxStt"
 groq-whisper = "scenshop.adapters.stt.groq:GroqWhisperStt"
+anthropic-haiku = "scenshop.adapters.translate.factories:anthropic_haiku"
+gemini-flash = "scenshop.adapters.translate.factories:gemini_flash"
+openai-mini = "scenshop.adapters.translate.factories:openai_mini"
+ollama = "scenshop.adapters.translate.factories:ollama"
 
 [project.optional-dependencies]
 local-stt = [

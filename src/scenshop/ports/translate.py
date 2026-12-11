@@ -1,12 +1,20 @@
 """Port for translation."""
 
 from collections.abc import Mapping
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
+from scenshop.domain.cost import ProviderUsage
 from scenshop.domain.dubbing import DubUnit, TranslatedUnit
 from scenshop.domain.jobs import ContentRating
 from scenshop.domain.language import LanguageCode
 from scenshop.ports.speech import ProgressFn
+
+
+@runtime_checkable
+class UsageReporting(Protocol):
+    """Optional: translators that track tokens/cost expose it for the job report."""
+
+    def usage(self) -> list[ProviderUsage]: ...
 
 
 class Translator(Protocol):
@@ -21,9 +29,11 @@ class Translator(Protocol):
         rating: ContentRating,
         max_chars: Mapping[int, int] | None,
         progress: ProgressFn,
+        glossary: Mapping[str, str] | None = None,
     ) -> list[TranslatedUnit]:
         """Translate every unit, honouring per-unit ``max_chars`` budgets when given.
 
+        ``glossary`` maps source terms to their required target rendering.
         Must return one result per input unit, in order. A refusal for a unit is
         reported by setting ``refused=True`` (never by dropping or rewording it).
         """

@@ -6,6 +6,7 @@ Never log transcript or translation text, audio, or frames; use
 :func:`scenshop.observability.safe.fingerprint` when a text reference is needed.
 """
 
+import contextlib
 import json
 import logging
 import sys
@@ -126,6 +127,10 @@ def setup(
         scrubbing=logfire.ScrubbingOptions(extra_patterns=SCRUB_PATTERNS),
     )
     handlers.append(logfire.LogfireLoggingHandler(console_log=False))
+    # LLM calls are traced for timing and token counts only: prompts and replies are the dialogue
+    # (possibly adult content) and must never leave the machine (ADR 0005/0006).
+    with contextlib.suppress(Exception):
+        logfire.instrument_pydantic_ai(include_content=False, include_binary_content=False)
 
     for handler in handlers:
         root.addHandler(handler)

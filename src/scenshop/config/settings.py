@@ -102,6 +102,9 @@ class Settings(BaseSettings):
     fake_providers: bool = False  # deterministic test doubles instead of real providers
     ollama_base_url: str = "http://localhost:11434/v1"
     ollama_model: str = "qwen3:8b"
+    anthropic_model: str | None = None  # override the default Claude translation model
+    google_model: str | None = None
+    openai_model: str | None = None
 
     groq_api_key: SecretStr | None = _key("SCENSHOP_GROQ_API_KEY", "GROQ_API_KEY")
     anthropic_api_key: SecretStr | None = _key("SCENSHOP_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY")

@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -231,3 +232,52 @@ def test_source_subtitles_are_written_in_the_detected_language(tmp_path: Path) -
     assert "[en] line 0" in (tmp_path / "out" / "clip.en.srt").read_text()
     languages = {a.language for a in artifacts if a.kind is ArtifactKind.SUBTITLES}
     assert languages == {"en", "ja"}
+
+
+def test_translation_summary_is_in_the_report_without_any_text(tmp_path: Path) -> None:
+    from scenshop.adapters.fakes import FakeProviders
+    from scenshop.adapters.fakes.providers import FakeTranslator
+    from scenshop.translate.chain import ChainTranslator, Member
+
+    chain = ChainTranslator(
+        [
+            Member(FakeTranslator(name="cloud", refuse_ids=frozenset({1})), False, False),
+            Member(FakeTranslator(name="local"), True, True),
+        ]
+    )
+    fakes = FakeProviders()
+    providers = fakes.providers()
+    providers.translator = chain
+    ctx = make_ctx(tmp_path, providers=providers, auto_confirm=True)
+    PipelineEngine().run(ctx)
+    report = json.loads((tmp_path / "out" / "clip.report.json").read_text())
+    summary = report["translation"]
+    assert summary["provider"] == "cloud"
+    assert summary["refused_units"] == 0
+    assert summary["promoted_to_adult_routing"] is True
+    assert summary["refusal_fallbacks"] == 1
+    assert summary["usage"] == []
+    assert "line 0" not in json.dumps(report)
+
+
+def test_glossary_reaches_the_translator_and_invalidates_the_checkpoint(tmp_path: Path) -> None:
+    from scenshop.adapters.fakes.providers import FakeTranslator
+
+    seen: list[object] = []
+
+    class Spy(FakeTranslator):
+        def translate(self, units, **kw):  # type: ignore[no-untyped-def]
+            seen.append(kw.get("glossary"))
+            return super().translate(units, **kw)
+
+    from scenshop.adapters.fakes import FakeProviders
+
+    providers = FakeProviders(translator=Spy()).providers()
+    ctx = make_ctx(tmp_path, providers=providers, auto_confirm=True, glossary={"sensei": "teacher"})
+    PipelineEngine().run(ctx)
+    assert seen == [{"sensei": "teacher"}]
+    again = make_ctx(
+        tmp_path, providers=providers, auto_confirm=True, glossary={"sensei": "mentor"}
+    )
+    PipelineEngine().run(again)
+    assert seen[-1] == {"sensei": "mentor"}  # a different glossary is a different translation

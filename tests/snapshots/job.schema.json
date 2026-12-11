@@ -139,6 +139,14 @@
           "title": "Embed Subtitles",
           "type": "boolean"
         },
+        "glossary": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Glossary",
+          "type": "object"
+        },
         "input_path": {
           "anyOf": [
             {
