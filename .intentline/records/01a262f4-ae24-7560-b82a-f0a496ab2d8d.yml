@@ -1,0 +1,47 @@
+schema_version: 1
+id: 01a262f4-ae24-7560-b82a-f0a496ab2d8d
+status: draft
+created_at: '2026-12-11T02:35:32Z'
+updated_at: '2026-12-11T02:35:32Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Route work to providers that are licensed, available on this hardware and permitted for the content rating, and let users see exactly what a job would use via doctor; inspect exposes media details
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+- path: src/scenshop/domain/policy.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/hardware/selection.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/app.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/commands/__init__.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/commands/doctor.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/commands/inspect.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/errors.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

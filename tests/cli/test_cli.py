@@ -1,0 +1,58 @@
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from scenshop.domain.errors import ErrorCode
+from scenshop.interfaces.cli.app import app
+
+runner = CliRunner()
+
+
+def test_doctor_json_is_valid_and_complete() -> None:
+    result = runner.invoke(app, ["doctor", "--json"])
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.stdout)
+    assert {"hardware", "providers", "defaults", "keys", "version"} <= set(data)
+    assert set(data["defaults"]) == {"general", "adult"}
+
+
+def test_doctor_json_never_prints_key_values(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-do-not-print-me-0123456789")
+    result = runner.invoke(app, ["doctor", "--json"])
+    assert "sk-do-not-print-me" not in result.output
+    assert json.loads(result.stdout)["keys"]["openai_api_key"] is True
+
+
+def test_doctor_pretty_and_bundle(tmp_path: Path) -> None:
+    bundle = tmp_path / "diag.zip"
+    result = runner.invoke(app, ["doctor", "--bundle", str(bundle)])
+    assert result.exit_code == 0, result.output
+    assert "Providers" in result.output
+    assert bundle.is_file()
+
+
+def test_inspect_missing_file_exits_2() -> None:
+    result = runner.invoke(app, ["inspect", "/definitely/not/here.mp4"])
+    assert result.exit_code == 2
+    assert ErrorCode.MEDIA_NOT_FOUND.value in result.output
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
+def test_inspect_real_file(tmp_path: Path) -> None:
+    wav = tmp_path / "t.wav"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=d=1", str(wav)],
+        check=True,
+    )
+    pretty = runner.invoke(app, ["inspect", str(wav)])
+    assert pretty.exit_code == 0, pretty.output
+    assert "primary audio" in pretty.output
+    as_json = runner.invoke(app, ["inspect", str(wav), "--json"])
+    data = json.loads(as_json.stdout)
+    assert data["media"]["streams"][0]["kind"] == "audio"
+    assert data["detection"] is None
