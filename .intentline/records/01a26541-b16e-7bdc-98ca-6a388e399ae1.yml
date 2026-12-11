@@ -1,0 +1,29 @@
+schema_version: 1
+id: 01a26541-b16e-7bdc-98ca-6a388e399ae1
+status: draft
+created_at: '2026-12-11T13:18:53Z'
+updated_at: '2026-12-11T13:18:53Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Let maintainers ask Claude for help and reviews on pull requests and issues
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: .github/workflows/claude.yml
+  start_line: null
+  end_line: null
+- path: .github/workflows/claude-code-review.yml
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
