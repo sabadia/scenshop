@@ -2,6 +2,7 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 from typer.testing import CliRunner
@@ -87,8 +88,11 @@ def test_inspect_detect_reports_unavailable_provider_cleanly(
     assert "provider_unavailable" in result.output
 
 
-def test_dub_help_lists_the_stage_switches() -> None:
-    result = runner.invoke(app, ["dub", "--help"])
-    assert result.exit_code == 0
-    assert "--no-separation" in result.output
-    assert "--no-diarization" in result.output
+def test_dub_has_switches_to_skip_the_optional_stages() -> None:
+    """Checked on the command definition: rendered --help is wrapped and coloured per terminal."""
+    import typer.main
+
+    command: Any = typer.main.get_command(app)
+    dub = command.commands["dub"]
+    flags = {flag for param in dub.params for flag in (*param.opts, *param.secondary_opts)}
+    assert {"--no-separation", "--no-diarization"} <= flags
