@@ -1,0 +1,35 @@
+schema_version: 1
+id: 01a26341-db37-778d-8f61-5c67466052ea
+status: draft
+created_at: '2026-12-11T03:59:50Z'
+updated_at: '2026-12-11T03:59:50Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: 'Make ''scenshop dub --subs'' trustworthy on real media: real speech model, real translator, real soft-sub mux'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: README.md
+  start_line: null
+  end_line: null
+- path: src/scenshop/engine/stages/text_stages.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/services/job_manager.py
+  start_line: null
+  end_line: null
+- path: tests/engine/test_pipeline_real_ffmpeg.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

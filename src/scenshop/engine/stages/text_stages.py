@@ -84,7 +84,9 @@ class TranslateStage(PipelineStage):
         if isinstance(translator, UsageReporting):
             usage = translator.usage()
             summary["usage"] = [u.model_dump(mode="json") for u in usage]
-            summary["cost_usd"] = round(sum(u.cost_usd or 0.0 for u in usage), 6)
+            known = all(u.cost_usd is not None for u in usage)
+            # unknown prices (e.g. a custom gateway model) are reported as null, never as free
+            summary["cost_usd"] = round(sum(u.cost_usd or 0.0 for u in usage), 6) if known else None
         summary.update(getattr(translator, "notes", {}))
         ctx.notes["translation"] = summary  # metadata only: never any text
         return TranslateOutput(units=translated)
