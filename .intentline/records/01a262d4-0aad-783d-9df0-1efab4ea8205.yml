@@ -1,0 +1,32 @@
+schema_version: 1
+id: 01a262d4-0aad-783d-9df0-1efab4ea8205
+status: draft
+created_at: '2026-12-11T01:59:53Z'
+updated_at: '2026-12-11T01:59:53Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Layered uv project skeleton (domain/ports/engine/adapters/services/interfaces) so the CLI and API can share one core engine
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+- path: src/scenshop/__init__.py
+  start_line: null
+  end_line: null
+- path: src/scenshop/interfaces/cli/app.py
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
