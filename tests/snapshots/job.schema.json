@@ -113,7 +113,7 @@
       "type": "object"
     },
     "DubRequest": {
-      "description": "What the user wants done to one media file.",
+      "description": "A job as the engine runs it: the options plus the file.",
       "properties": {
         "auto_confirm": {
           "default": false,
@@ -270,6 +270,9 @@
         "invalid_request",
         "media_not_found",
         "media_unsupported",
+        "upload_too_large",
+        "unauthorized",
+        "forbidden",
         "no_audio_stream",
         "tool_missing",
         "tool_failed",
@@ -280,6 +283,7 @@
         "cloning_not_allowed",
         "cost_limit_exceeded",
         "job_not_found",
+        "artifact_not_found",
         "job_state_conflict",
         "cancelled",
         "internal"

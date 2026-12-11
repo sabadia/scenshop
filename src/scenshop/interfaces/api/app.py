@@ -1,0 +1,89 @@
+"""FastAPI application factory."""
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from typing import Any
+
+from fastapi import APIRouter, Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
+
+from scenshop import __version__
+from scenshop.config.settings import Settings, load_settings
+from scenshop.domain.errors import ErrorCode, ScenshopError
+from scenshop.interfaces.api.deps import require_api_key
+from scenshop.interfaces.api.errors import install_handlers
+from scenshop.interfaces.api.routers import jobs, media, system
+from scenshop.interfaces.api.schemas import Problem
+from scenshop.observability.logging import setup as setup_logging
+from scenshop.services.container import Container
+from scenshop.services.media_registry import MediaRegistry
+
+
+def enforce_bind_policy(settings: Settings) -> None:
+    """Refuse to listen beyond loopback without an API key."""
+    api = settings.api
+    if not api.is_loopback and api.api_key is None:
+        msg = (
+            f"refusing to bind {api.host} without an API key; set SCENSHOP_API__API_KEY "
+            "(or pass --api-key), or bind to 127.0.0.1"
+        )
+        raise ScenshopError(msg, code=ErrorCode.INVALID_REQUEST)
+
+
+def _operation_id(route: APIRoute) -> str:
+    return route.name  # unique function names give clean Dart method names
+
+
+def create_app(settings: Settings | None = None, *, container: Container | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    enforce_bind_policy(settings)
+    owned = container is None
+    box = container or Container(settings)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+        settings.ensure_dirs()
+        setup_logging("api", settings, console=False)
+        app.state.container = box
+        app.state.media_registry = MediaRegistry(settings)
+        box.job_manager.start(recover="all")
+        try:
+            yield
+        finally:
+            if owned:
+                box.close()
+            else:
+                box.job_manager.shutdown()
+
+    app = FastAPI(
+        title="Scenshop API",
+        version=__version__,
+        summary="Detect, translate and dub video and audio.",
+        description="Jobs run asynchronously; follow them with the SSE events endpoint.",
+        lifespan=lifespan,
+        generate_unique_id_function=_operation_id,
+    )
+    if settings.api.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.api.cors_origins,
+            allow_methods=["*"],
+            allow_headers=["*"],
+            expose_headers=["Location", "Content-Range"],
+        )
+    install_handlers(app)
+
+    problem_responses: dict[int | str, dict[str, Any]] = {
+        code: {"model": Problem, "description": "Problem details"}
+        for code in (401, 403, 404, 409, 413, 422)
+    }
+    v1 = APIRouter(prefix="/v1", responses=problem_responses)
+    v1.include_router(system.public)
+    secured = APIRouter(dependencies=[Depends(require_api_key)])
+    secured.include_router(system.protected)
+    secured.include_router(media.router)
+    secured.include_router(jobs.router)
+    v1.include_router(secured)
+    app.include_router(v1)
+    return app

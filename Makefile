@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt type arch test test-int cov check build serve
+.PHONY: setup lint fmt type arch test test-int cov check build serve openapi
 
 setup:
 	uv sync --all-groups
@@ -35,3 +35,6 @@ build:
 
 serve:
 	uv run scenshop serve
+
+openapi:
+	uv run python -m scenshop.interfaces.api.openapi > openapi.json

@@ -59,11 +59,9 @@ class ProviderOverrides(BaseModel):
     tts: str | None = None
 
 
-class DubRequest(BaseModel):
-    """What the user wants done to one media file."""
+class DubOptions(BaseModel):
+    """What to produce and how: everything about a job except which file it runs on."""
 
-    media_id: str | None = None  # API: id returned by upload/register
-    input_path: Path | None = None  # CLI / local-path jobs
     outputs: OutputSelection
     target_lang: LanguageCode = "en"
     source_lang: LanguageCode | None = None  # None = auto-detect
@@ -82,12 +80,9 @@ class DubRequest(BaseModel):
     glossary: dict[str, str] = {}  # source term -> required target rendering
 
     @model_validator(mode="after")
-    def _validate(self) -> Self:
+    def _validate_options(self) -> Self:
         if not (self.outputs.dub_audio or self.outputs.subtitles):
             msg = "request at least one output: dub_audio and/or subtitles"
-            raise ValueError(msg)
-        if (self.media_id is None) == (self.input_path is None):
-            msg = "provide exactly one of media_id or input_path"
             raise ValueError(msg)
         if self.source_lang is not None and self.source_lang == self.target_lang:
             msg = "source and target language are identical"
@@ -102,6 +97,20 @@ class DubRequest(BaseModel):
             if not self.consent_acknowledged:
                 msg = "voice cloning requires explicit consent (consent_acknowledged=true)"
                 raise ValueError(msg)
+        return self
+
+
+class DubRequest(DubOptions):
+    """A job as the engine runs it: the options plus the file."""
+
+    media_id: str | None = None  # API: id returned by upload/register
+    input_path: Path | None = None  # resolved file (CLI, or the API after resolving media_id)
+
+    @model_validator(mode="after")
+    def _validate_media(self) -> Self:
+        if self.media_id is None and self.input_path is None:
+            msg = "provide media_id or input_path"
+            raise ValueError(msg)
         return self
 
 

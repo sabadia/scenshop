@@ -20,6 +20,7 @@ classifiers = [
   "Topic :: Multimedia :: Video",
 ]
 dependencies = [
+  "fastapi>=0.140",
   "httpx>=0.29.0",
   "logfire>=6.2.0",
   "numpy>=2.5.5",
@@ -28,8 +29,10 @@ dependencies = [
   "pydantic>=2.11",
   "pydantic-ai-slim[anthropic,google]>=2.80",
   "pydantic-settings>=2.16.4",
+  "python-multipart>=0.0.20",
   "rich>=15.0.0",
   "typer>=0.15",
+  "uvicorn>=0.40",
 ]
 
 [project.scripts]

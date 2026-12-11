@@ -43,11 +43,10 @@ def test_request_needs_an_output() -> None:
         _req(outputs=OutputSelection())
 
 
-def test_request_needs_exactly_one_input() -> None:
-    with pytest.raises(ValidationError, match="exactly one"):
+def test_request_needs_a_media_reference() -> None:
+    with pytest.raises(ValidationError, match="provide media_id or input_path"):
         _req(input_path=None)
-    with pytest.raises(ValidationError, match="exactly one"):
-        _req(media_id="m1")
+    assert _req(media_id="m1").media_id == "m1"  # the API passes both: id plus resolved path
 
 
 def test_request_rejects_same_language() -> None:
