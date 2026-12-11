@@ -388,11 +388,14 @@ def test_public_job_schemas_stay_in_sync_with_the_engine_request() -> None:
 
 
 def test_openapi_matches_the_committed_snapshot() -> None:
-    committed = Path(__file__).parents[2] / "openapi.json"
-    rendered = render(generate())
-    if not committed.exists():
-        committed.write_text(rendered)
-    assert committed.read_text() == rendered, "openapi.json is stale: run `make openapi`"
+    """Everything but the version must match; releases bump the version without regenerating."""
+    committed_path = Path(__file__).parents[2] / "openapi.json"
+    current = generate()
+    if not committed_path.exists():
+        committed_path.write_text(render(current))
+    committed = json.loads(committed_path.read_text())
+    committed["info"]["version"] = current["info"]["version"]
+    assert committed == current, "openapi.json is stale: run `make openapi`"
 
 
 def test_operation_ids_are_unique_and_clean() -> None:
