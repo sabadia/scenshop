@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.1](https://github.com/sabadia/scenshop/compare/scenshop-v1.0.0...scenshop-v1.0.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **api:** list the stock voices of the usable speech providers ([#141](https://github.com/sabadia/scenshop/issues/141)) ([fb38f8a](https://github.com/sabadia/scenshop/commit/fb38f8a890b79cbb4af4bfde34d1affdb2baf7a8e2e3211a394b9fdb2d1cc60b)), closes [#140](https://github.com/sabadia/scenshop/issues/140)
+* **ci:** publish to PyPI without PEP 740 attestations when called from release-please ([#136](https://github.com/sabadia/scenshop/issues/136)) ([c59cc58](https://github.com/sabadia/scenshop/commit/c59cc5885d5bcf14ff5b869d2c6e208a49916c7130d73a13d61122628956e31e)), closes [#135](https://github.com/sabadia/scenshop/issues/135)
+* **docker:** run ONNX models on the GPU in the CUDA image ([#139](https://github.com/sabadia/scenshop/issues/139)) ([90dc007](https://github.com/sabadia/scenshop/commit/90dc00761f58bb61e881d9c257a6643fa4978b98a1b2e2752c890601df084ca8)), closes [#138](https://github.com/sabadia/scenshop/issues/138)
+
 ## [1.0.0](https://github.com/sabadia/scenshop/compare/scenshop-v0.6.0...scenshop-v1.0.0) (2026-12-11)
 
 
