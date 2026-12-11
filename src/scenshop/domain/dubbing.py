@@ -41,6 +41,7 @@ class TranslatedUnit(BaseModel):
     max_chars: Annotated[int, Field(gt=0)] | None = None
     attempts: Annotated[int, Field(ge=1)] = 1
     refused: bool = False  # provider refused; original audio is kept for this unit
+    edited: bool = False  # the text was set by a person, not the translator
 
 
 class SynthClip(BaseModel):

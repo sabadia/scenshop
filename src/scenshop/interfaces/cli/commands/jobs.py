@@ -6,8 +6,10 @@ from uuid import UUID
 
 import typer
 from rich.console import Console
+from rich.markup import escape as rich_escape
 from rich.table import Table
 
+from scenshop.domain.editing import LineEdit
 from scenshop.domain.errors import ErrorCode, ScenshopError
 from scenshop.domain.jobs import JobState
 from scenshop.interfaces.cli.commands.dub import deliver
@@ -118,6 +120,73 @@ def resume(
     console = Console()
     manager.resume(job_uuid)
     final = follow(manager, job_uuid, console, lambda d, c: "")  # already confirmed on first run
+    raise_for_job(final)
+    request_input = final.request.input_path
+    deliver(final, output or (request_input.parent if request_input else Path.cwd()), console)
+
+
+@jobs_app.command("transcript")
+@guarded
+def transcript(
+    ctx: typer.Context,
+    job_id: Annotated[str, typer.Argument()],
+    as_json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Show the translated lines of a finished job (ids are used by ``jobs edit``)."""
+    manager = _manager(ctx)
+    result = manager.transcript(resolve_job_id(manager, job_id))
+    if as_json:
+        typer.echo(result.model_dump_json(indent=2))
+        return
+    table = Table("id", "time", "speaker", "original", result.target_lang, header_style="bold")
+    for line in result.lines:
+        mark = " [yellow](kept original)[/yellow]" if line.refused else ""
+        mark = " [cyan](edited)[/cyan]" if line.edited else mark
+        table.add_row(
+            str(line.unit_id),
+            f"{line.start:6.1f}s",
+            line.speaker or "-",
+            rich_escape(line.source_text),
+            rich_escape(line.text) + mark,
+        )
+    Console().print(table)
+
+
+@jobs_app.command("edit")
+@guarded
+def edit(
+    ctx: typer.Context,
+    job_id: Annotated[str, typer.Argument()],
+    lines: Annotated[
+        list[str], typer.Argument(help="One or more 'id=new text' (ids from `jobs transcript`).")
+    ],
+) -> None:
+    """Change translated lines. Run ``jobs rerender`` afterwards to apply them."""
+    edits: list[LineEdit] = []
+    for entry in lines:
+        number, sep, text = entry.partition("=")
+        if not sep or not number.strip().isdigit() or not text.strip():
+            raise typer.BadParameter(f"expected 'id=new text', got {entry!r}")
+        edits.append(LineEdit(unit_id=int(number), text=text.strip()))
+    manager = _manager(ctx)
+    manager.edit_transcript(resolve_job_id(manager, job_id), edits)
+    Console().print(f"saved {len(edits)} line(s); run [bold]scenshop jobs rerender[/bold] to apply")
+
+
+@jobs_app.command("rerender")
+@guarded
+def rerender(
+    ctx: typer.Context,
+    job_id: Annotated[str, typer.Argument()],
+    voice: Annotated[str | None, typer.Option(help="Use this voice for every speaker.")] = None,
+    output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
+) -> None:
+    """Render again from the (edited) translation, reusing recognition and separation."""
+    manager = _manager(ctx)
+    job_uuid = resolve_job_id(manager, job_id)
+    console = Console()
+    manager.rerender(job_uuid, voice=voice)
+    final = follow(manager, job_uuid, console, lambda d, c: "")
     raise_for_job(final)
     request_input = final.request.input_path
     deliver(final, output or (request_input.parent if request_input else Path.cwd()), console)
