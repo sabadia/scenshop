@@ -162,7 +162,7 @@
             "type": "boolean"
           },
           "end": {
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "End",
             "type": "number"
           },
@@ -187,7 +187,7 @@
             "title": "Speaker"
           },
           "start": {
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Start",
             "type": "number"
           },
@@ -587,7 +587,7 @@
           "max_cost_usd": {
             "anyOf": [
               {
-                "minimum": 0.0,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -708,7 +708,7 @@
           "max_cost_usd": {
             "anyOf": [
               {
-                "minimum": 0.0,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -853,9 +853,9 @@
             "type": "string"
           },
           "progress": {
-            "default": 0.0,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "default": 0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Progress",
             "type": "number"
           },
@@ -903,8 +903,8 @@
             "type": "array"
           },
           "confidence": {
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Confidence",
             "type": "number"
           },
@@ -924,8 +924,8 @@
             "title": "Provider"
           },
           "speech_seconds": {
-            "default": 0.0,
-            "minimum": 0.0,
+            "default": 0,
+            "minimum": 0,
             "title": "Speech Seconds",
             "type": "number"
           }
@@ -944,8 +944,8 @@
             "type": "string"
           },
           "probability": {
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Probability",
             "type": "number"
           }
@@ -1505,7 +1505,7 @@
             "title": "Height"
           },
           "index": {
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Index",
             "type": "integer"
           },
@@ -1706,7 +1706,7 @@
     "description": "Jobs run asynchronously; follow them with the SSE events endpoint.",
     "summary": "Detect, translate and dub video and audio.",
     "title": "Scenshop API",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "openapi": "3.1.0",
   "paths": {
