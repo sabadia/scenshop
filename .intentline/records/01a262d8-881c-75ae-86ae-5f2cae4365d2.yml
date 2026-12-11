@@ -1,0 +1,32 @@
+schema_version: 1
+id: 01a262d8-881c-75ae-86ae-5f2cae4365d2
+status: draft
+created_at: '2026-12-11T02:04:47Z'
+updated_at: '2026-12-11T02:04:47Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: human
+  name: null
+  tool: null
+goal: Fast local quality gates (ruff, ty, pytest, pre-commit) and import-linter contracts that enforce the hexagonal layering
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: .pre-commit-config.yaml
+  start_line: null
+  end_line: null
+- path: Makefile
+  start_line: null
+  end_line: null
+- path: pyproject.toml
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
