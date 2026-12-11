@@ -65,6 +65,23 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(payload, default=str)
 
 
+class _NoExceptionDetails(logging.Filter):
+    """Keep tracebacks out of Logfire: log-record exceptions carry their message and causes.
+
+    Provider and validation errors can embed dialogue. The local JSON log keeps the full
+    traceback; Logfire gets the exception type and, via spans, a sanitized stack (see tracing.py).
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.exc_info:
+            exc_type = record.exc_info[0]
+            record.msg = f"{record.getMessage()} [{exc_type.__name__ if exc_type else 'error'}]"
+            record.args = None
+            record.exc_info = None
+            record.exc_text = None
+        return True
+
+
 def _level(name: str) -> int:
     return logging.getLevelNamesMapping().get(name.upper(), logging.INFO)
 
@@ -126,15 +143,58 @@ def setup(
         inspect_arguments=False,
         scrubbing=logfire.ScrubbingOptions(extra_patterns=SCRUB_PATTERNS),
     )
-    handlers.append(logfire.LogfireLoggingHandler(console_log=False))
+    remote = logfire.LogfireLoggingHandler(console_log=False)
+    remote.addFilter(_NoExceptionDetails())
+    handlers.append(remote)
     # LLM calls are traced for timing and token counts only: prompts and replies are the dialogue
     # (possibly adult content) and must never leave the machine (ADR 0005/0006).
     with contextlib.suppress(Exception):
         logfire.instrument_pydantic_ai(include_content=False, include_binary_content=False)
+    if settings.logging.logfire_enabled:
+        _instrument_clients(interface)
 
     for handler in handlers:
         root.addHandler(handler)
     _state.update(key=key, handlers=handlers)
+
+
+def _instrument_clients(interface: Interface) -> None:
+    """Outgoing HTTP calls as spans (URL, status, timing; never bodies or headers)."""
+    with contextlib.suppress(Exception):
+        logfire.instrument_httpx(capture_headers=False)
+        # the spans replace httpx's own "HTTP Request: ..." log lines
+        logging.getLogger("httpx").setLevel(logging.WARNING)
+    if interface == "api":  # one long-lived process: CPU, memory and thread metrics are useful
+        with contextlib.suppress(Exception):
+            logfire.instrument_system_metrics()
+
+
+def _safe_request_attributes(_request: Any, attributes: dict[str, Any]) -> dict[str, Any]:
+    """Request spans keep which fields failed validation and why, never the values sent."""
+    errors = attributes.get("errors") or []
+    if not errors:
+        return {}
+    return {
+        "errors": [
+            {"loc": list(map(str, e.get("loc", ()))), "type": str(e.get("type", ""))}
+            for e in errors
+            if isinstance(e, dict)
+        ]
+    }
+
+
+def instrument_fastapi(app: Any, settings: Settings) -> None:
+    """Request spans for the API: route, status and timing, no headers, bodies or arguments."""
+    if not settings.logging.logfire_enabled:
+        return
+    with contextlib.suppress(Exception):
+        logfire.instrument_fastapi(
+            app,
+            capture_headers=False,
+            record_send_receive=False,
+            request_attributes_mapper=_safe_request_attributes,
+            excluded_urls=r".*/events$",  # long-lived SSE streams would be one endless span
+        )
 
 
 def reset() -> None:

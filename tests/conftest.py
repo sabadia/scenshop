@@ -1,10 +1,14 @@
 """Shared fixtures. Every test gets an isolated environment: no real keys, config or data dir."""
 
+import os
 from pathlib import Path
 
 import pytest
 
 from scenshop.config.settings import Settings
+
+# Engine tests run spans without configuring Logfire; that is fine, so do not warn about it.
+os.environ.setdefault("LOGFIRE_IGNORE_NO_CONFIG", "1")
 
 _ENV_KEYS = [
     "GROQ_API_KEY",

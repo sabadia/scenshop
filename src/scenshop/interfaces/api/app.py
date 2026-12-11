@@ -19,6 +19,7 @@ from scenshop.interfaces.api.errors import install_handlers
 from scenshop.interfaces.api.limits import BodyLimitMiddleware
 from scenshop.interfaces.api.routers import jobs, media, system
 from scenshop.interfaces.api.schemas import Problem
+from scenshop.observability.logging import instrument_fastapi
 from scenshop.observability.logging import setup as setup_logging
 from scenshop.services.container import Container
 from scenshop.services.media_registry import MediaRegistry
@@ -111,4 +112,5 @@ def create_app(settings: Settings | None = None, *, container: Container | None 
     secured.include_router(jobs.router)
     v1.include_router(secured)
     app.include_router(v1)
+    instrument_fastapi(app, settings)
     return app
