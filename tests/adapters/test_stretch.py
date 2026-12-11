@@ -4,6 +4,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from scenshop.adapters.stretch.ffmpeg_stretch import (
@@ -16,7 +17,7 @@ from scenshop.adapters.stretch.ffmpeg_stretch import (
 from scenshop.config.settings import Settings
 from scenshop.domain.errors import ErrorCode, ProviderError, ToolError
 from scenshop.domain.hardware import FfmpegCapabilities, HardwareProfile
-from tests.adapters.test_ffmpeg_mix import level, needs_ffmpeg, samples, sine
+from tests.adapters.test_ffmpeg_mix import needs_ffmpeg, samples, sine
 
 HZ = 440.0
 
@@ -108,13 +109,25 @@ def test_factory_prefers_the_filter_then_the_cli_then_fails(
 # ---- real audio ------------------------------------------------------------------------------
 
 
+def _peak_and_rms(path: Path, start: float, end: float) -> tuple[float, float]:
+    """Dominant frequency and RMS of a segment. Unlike a coherent single-bin level, this is
+    robust to the tiny detune a phase vocoder (rubberband) may add."""
+    data, rate = samples(path)
+    seg = data[int(start * rate) : int(end * rate)]
+    spectrum = np.abs(np.fft.rfft(seg * np.hanning(len(seg))))
+    freqs = np.fft.rfftfreq(len(seg), 1 / rate)
+    return float(freqs[spectrum.argmax()]), float(np.sqrt((seg**2).mean()))
+
+
 def _check_stretch(stretcher, tmp_path: Path, ratio: float) -> None:
     src = sine(tmp_path / "in.wav", HZ, 2.0)
     out = stretcher.stretch(src, tmp_path / "out.wav", ratio)
     data, rate = samples(out)
     assert len(data) / rate == pytest.approx(2.0 * ratio, abs=0.06)
     mid = len(data) / rate / 2
-    assert level(out, HZ, mid - 0.3, mid + 0.3) == pytest.approx(0.5, abs=0.06)  # pitch preserved
+    peak, rms = _peak_and_rms(out, mid - 0.25, mid + 0.25)
+    assert peak == pytest.approx(HZ, abs=3.0)  # pitch preserved
+    assert rms == pytest.approx(0.5 / 2**0.5, rel=0.12)  # and so is the level
 
 
 @needs_ffmpeg
