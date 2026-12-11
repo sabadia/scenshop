@@ -79,18 +79,30 @@ class PipelineEngine:
         scale = sum(weights) or 1.0
         base = 0.0
         key = chain_key(key, Stage.PROBE, "")
-        for index, stage in enumerate(plan, start=1):
-            span = self.stages[stage].weight / scale
-            key = self._run_stage(
-                ctx, workspace, stage, key, index, total, base, span, timings, cached
-            )
-            base += span
+        try:
+            for index, stage in enumerate(plan, start=1):
+                span = self.stages[stage].weight / scale
+                key = self._run_stage(
+                    ctx, workspace, stage, key, index, total, base, span, timings, cached
+                )
+                base += span
+        finally:
+            self._cleanup(ctx)  # also on failure and cancellation
 
         artifacts = self._collect(ctx)
         report = self._write_report(ctx, timings, cached, artifacts)
         artifacts.append(report)
         ctx.sink.emit(ArtifactReady(job_id=ctx.job_id, artifact=report))
         return artifacts
+
+    @staticmethod
+    def _cleanup(ctx: StageContext) -> None:
+        while ctx.cleanups:
+            action = ctx.cleanups.pop()
+            try:
+                action()
+            except Exception as exc:  # never let cleanup hide the real outcome
+                log.warning("cleanup failed (%s)", type(exc).__name__)
 
     def _run_stage(
         self,

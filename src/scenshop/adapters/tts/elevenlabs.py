@@ -7,6 +7,7 @@ Text is sent only to the API request body; it never appears in errors or logs.
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import httpx
 
@@ -124,6 +125,79 @@ class ElevenLabsSynthesizer:
         return SynthClip(
             unit_id=unit_id, path=out_path, duration_s=duration, voice=voice, provider=self.name
         )
+
+    def clone_voice(self, reference: Path, *, name: str) -> str:
+        """Instant voice clone from one reference recording (``POST /v1/voices/add``)."""
+        try:
+            data = reference.read_bytes()
+        except OSError as exc:
+            msg = "could not read the reference clip"
+            raise ProviderError(msg, code=ErrorCode.INTERNAL) from exc
+        response = self._send(
+            "POST",
+            "/v1/voices/add",
+            data={"name": name},
+            files={"files": (reference.name, data, "audio/wav")},
+        )
+        if response.status_code == 403:  # e.g. the sample matches a protected library voice
+            msg = "elevenlabs refused to clone this voice"
+            raise ProviderError(msg, code=ErrorCode.CLONING_NOT_ALLOWED)
+        self._check(response)
+        try:
+            payload = response.json()
+            voice_id = payload["voice_id"]
+            verification = bool(payload.get("requires_verification"))
+        except (ValueError, KeyError, TypeError) as exc:
+            msg = "elevenlabs returned an unexpected clone response"
+            raise ProviderError(msg, code=ErrorCode.PROVIDER_FAILED) from exc
+        if not isinstance(voice_id, str) or not voice_id.isalnum():
+            msg = "elevenlabs returned an invalid voice id"
+            raise ProviderError(msg, code=ErrorCode.PROVIDER_FAILED)
+        if verification:
+            self.delete_voice(voice_id)  # unusable and left behind otherwise
+            msg = "elevenlabs requires verification before this voice can be used"
+            raise ProviderError(msg, code=ErrorCode.PROVIDER_UNAVAILABLE)
+        return voice_id
+
+    def delete_voice(self, voice_id: str) -> None:
+        if not voice_id.isalnum():
+            msg = "invalid ElevenLabs voice id"
+            raise ProviderError(msg, code=ErrorCode.INVALID_REQUEST)
+        response = self._send("DELETE", f"/v1/voices/{voice_id}")
+        if response.status_code != 404:  # already gone is fine
+            self._check(response)
+
+    def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        """One request with the same retry policy as synthesis, for the voice endpoints."""
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            try:
+                response = self._client.request(method, path, headers=self._headers, **kwargs)
+            except httpx.HTTPError as exc:
+                if attempt == MAX_ATTEMPTS:
+                    msg = f"elevenlabs request failed ({type(exc).__name__})"
+                    raise ProviderError(
+                        msg, code=ErrorCode.PROVIDER_FAILED, retryable=True
+                    ) from exc
+                self._sleep(2.0**attempt)
+                continue
+            if response.status_code in _RETRY_STATUS and attempt < MAX_ATTEMPTS:
+                self._sleep(2.0**attempt)
+                continue
+            return response
+        msg = "elevenlabs request failed"  # pragma: no cover - loop always returns or raises
+        raise ProviderError(msg, code=ErrorCode.PROVIDER_FAILED)
+
+    @staticmethod
+    def _check(response: httpx.Response) -> None:
+        status = response.status_code
+        if status in {401, 403}:
+            msg = "elevenlabs rejected the API key"
+            raise ProviderError(msg, code=ErrorCode.PROVIDER_UNAVAILABLE)
+        if status >= 400:
+            msg = f"elevenlabs returned HTTP {status}"
+            raise ProviderError(
+                msg, code=ErrorCode.PROVIDER_FAILED, retryable=status in _RETRY_STATUS
+            )
 
     def _post(self, voice: str, body: dict[str, str]) -> bytes:
         if not voice.isalnum():  # ids are alphanumeric; keeps odd input out of the URL path

@@ -96,3 +96,21 @@ def test_dub_has_switches_to_skip_the_optional_stages() -> None:
     dub = command.commands["dub"]
     flags = {flag for param in dub.params for flag in (*param.opts, *param.secondary_opts)}
     assert {"--no-separation", "--no-diarization"} <= flags
+
+
+def test_cloning_needs_consent_on_the_command_line(tmp_path: Path) -> None:
+    wav = tmp_path / "a.wav"
+    wav.write_bytes(b"RIFF")
+    result = runner.invoke(app, ["dub", str(wav), "--audio", "--clone-voice", "--yes"])
+    assert result.exit_code != 0
+    assert "consent" in result.output.lower()
+
+
+def test_cloning_is_refused_for_adult_jobs_on_the_command_line(tmp_path: Path) -> None:
+    wav = tmp_path / "a.wav"
+    wav.write_bytes(b"RIFF")
+    result = runner.invoke(
+        app, ["dub", str(wav), "--audio", "--adult", "--clone-voice", "--i-have-consent", "--yes"]
+    )
+    assert result.exit_code != 0
+    assert "adult" in result.output.lower()

@@ -105,6 +105,7 @@ def execute_job(
             sink=sink,
             gate=gate,
             cancel=cancel,
+            audit_dir=settings.data_dir / "audit",
         )
         PipelineEngine().run(ctx)
         sink.emit(StateChanged(job_id=job.id, state=JobState.SUCCEEDED))

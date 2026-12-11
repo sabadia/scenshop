@@ -1,5 +1,6 @@
 """Synthesis, fitting, mixing and muxing."""
 
+import uuid
 from itertools import pairwise
 
 from scenshop.domain.audio import TimelineClip
@@ -21,6 +22,7 @@ from scenshop.domain.stage_outputs import (
 )
 from scenshop.domain.stages import Stage
 from scenshop.engine.budget import enforce_spent
+from scenshop.engine.cloning import clone_speaker_voices
 from scenshop.engine.context import StageContext
 from scenshop.engine.fitting import FitDeps, fit_unit
 from scenshop.engine.stage import PipelineStage
@@ -53,7 +55,11 @@ class SynthesizeStage(PipelineStage):
 
     def cache_key(self, ctx: StageContext) -> str:
         syn = ctx.providers.synthesizer.name if ctx.providers.synthesizer else ""
-        return f"{syn}|{ctx.request.voice}"
+        key = f"{syn}|{ctx.request.voice}"
+        if ctx.request.clone_voice:
+            # cloned voices are deleted when a job ends, so a resumed job must clone again
+            key += f"|clone|{uuid.uuid4().hex}"
+        return key
 
     def run(self, ctx: StageContext) -> StageOutput:
         synth = ctx.providers.need(ctx.providers.synthesizer, "speech synthesis")
@@ -68,6 +74,8 @@ class SynthesizeStage(PipelineStage):
         if not voices:
             msg = f"provider '{synth.name}' has no voices for '{target}'"
             raise ProviderError(msg, code=ErrorCode.PROVIDER_UNAVAILABLE)
+        if ctx.request.clone_voice:
+            voices = clone_speaker_voices(ctx, synth, voices)
         clips: list[SynthClip] = []
         todo = [u for u in units if not translated[u.id].refused]
         for i, unit in enumerate(todo):
