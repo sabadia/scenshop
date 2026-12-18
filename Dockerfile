@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # CPU image: REST API + CLI with ffmpeg. Models are downloaded on first use into /data.
 
-FROM python:3.13-slim-bookworm AS builder
+FROM python:3.15-slim-bookworm AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_CONSTRAINT=""
 WORKDIR /app
@@ -13,7 +13,7 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
 
-FROM python:3.13-slim-bookworm AS runtime
+FROM python:3.15-slim-bookworm AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg rubberband-cli \
     && rm -rf /var/lib/apt/lists/* \
