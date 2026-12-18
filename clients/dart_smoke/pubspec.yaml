@@ -9,7 +9,7 @@ dependencies:
   json_annotation: ^4.9.0
 dev_dependencies:
   swagger_parser: ^1.30.0
-  retrofit_generator: ^10.3.0
+  retrofit_generator: ^10.3.4
   build_runner: ^2.4.0
   json_serializable: ^6.15.0
   lints: ^6.0.0

@@ -325,10 +325,10 @@ packages:
     dependency: "direct dev"
     description:
       name: retrofit_generator
-      sha256: "756d252a6089e18209e5cf515f18784b80819b1a09abcc2ba3dcdafeb0246004"
+      sha256: a3cd3922ff9588003801db3270c8c34248fbcec191f6b07b2103838925caa906
       url: "https://pub.dev"
     source: hosted
-    version: "10.3.3"
+    version: "10.3.4"
   shelf:
     dependency: transitive
     description:
