@@ -10,6 +10,6 @@ dependencies:
 dev_dependencies:
   swagger_parser: ^1.30.0
   retrofit_generator: ^10.3.0
-  build_runner: ^2.4.0
+  build_runner: ^2.17.2
   json_serializable: ^6.15.0
   lints: ^6.0.0
